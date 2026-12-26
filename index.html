@@ -139,7 +139,8 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 <section id="s-log">
 <div class="card">
 <h2 id="lTitle">Nuovo allenamento</h2>
-<input type="hidden" id="lId">
+<input type="hidden" id="lId"><input type="hidden" id="lPlanDate">
+<div id="lPlanBox" class="hide"><label>Compila da piano<select id="lPlan"></select></label><div class="mut" id="lPlanInfo" style="margin:-4px 0 8px"></div></div>
 <div class="row">
 <label>Data<input type="date" id="lDate"></label>
 <label>Durata totale (min)<input type="number" id="lDur" min="0"></label>
@@ -437,10 +438,10 @@ function readBlocks(){return [...$('lBlocks').querySelectorAll('.block')].map(d=
  if(k==='trave')return {kind:k,proto:q('.b-proto').trim(),edge:num(q('.b-edge')),grip:q('.b-grip'),load:num(q('.b-load')),sr:q('.b-sr').trim()};
  if(k==='corpo')return {kind:k,ex:[...d.querySelectorAll('.exr')].map(r=>({name:r.querySelector('.en').value.trim(),sets:num(r.querySelector('.es').value),reps:r.querySelector('.ep').value.trim(),load:num(r.querySelector('.el').value)})).filter(e=>e.name)};
  const o={kind:k,count:num(q('.b-count')),max:q('.b-max'),focus:q('.b-focus')};if(k==='kilter')o.angle=num(q('.b-angle'));return o})}
-function resetLog(empty){$('lId').value='';['lDur','lRpe','lNotes'].forEach(i=>$(i).value='');$('lDate').value=today();$('lBw').value=db.profile.bw||'';$('lBlocks').innerHTML='';$('lTitle').textContent='Nuovo allenamento';
+function resetLog(empty){$('lId').value='';$('lPlanDate').value='';$('lPlanInfo').textContent='';if($('lPlan'))$('lPlan').value='';['lDur','lRpe','lNotes'].forEach(i=>$(i).value='');$('lDate').value=today();$('lBw').value=db.profile.bw||'';$('lBlocks').innerHTML='';$('lTitle').textContent='Nuovo allenamento';
  if(!empty)addBlock({kind:'trave'});blocksDirty=false}
 $('lReset').onclick=()=>resetLog();
-$('lSave').onclick=()=>{const s={id:$('lId').value||uid(),date:$('lDate').value,dur:num($('lDur').value),rpe:num($('lRpe').value),bw:num($('lBw').value),notes:$('lNotes').value,blocks:readBlocks()};
+$('lSave').onclick=()=>{const s={id:$('lId').value||uid(),date:$('lDate').value,planDate:$('lPlanDate').value||undefined,dur:num($('lDur').value),rpe:num($('lRpe').value),bw:num($('lBw').value),notes:$('lNotes').value,blocks:readBlocks()};
  if(!s.date)return note('Inserisci la data');if(!s.blocks.length)return note('Aggiungi almeno una parte (trave, corpo libero, boulder…)');
  if(s.bw&&!db.profile.bw){db.profile.bw=s.bw;rPut('x',{id:'profile',...db.profile,mod:Date.now()})}
  const i=db.sessions.findIndex(x=>x.id===s.id);s.mod=Date.now();if(i>=0)db.sessions[i]=s;else db.sessions.push(s);save();rPut('s',s);resetLog();renderLog();renderPlan()};
@@ -451,13 +452,13 @@ function blockText(b){if(b.kind==='trave')return [b.proto,b.edge&&b.edge+'mm',b.
  return [b.count&&b.count+(b.kind==='corda'?' vie':' blocchi'),b.max&&'max '+gName(b.max),b.angle&&b.angle+'°',b.focus].filter(Boolean).join(' · ')}
 function renderLog(){const f=$('lFilter').value,has=(s,k)=>s.blocks.some(b=>b.kind===k);
  const L=db.sessions.filter(s=>!f||(f==='secco'?has(s,'trave')||has(s,'corpo'):has(s,f))).sort((a,b)=>b.date.localeCompare(a.date));
- $('lList').innerHTML=L.length?L.map(s=>`<div class="item"><div><b>${fmtDate(s.date)}</b> <span class="mut">${s.dur?s.dur+' min':''}${s.rpe?' · RPE '+s.rpe:''}</span>
+ $('lList').innerHTML=L.length?L.map(s=>`<div class="item"><div><b>${fmtDate(s.date)}</b> <span class="mut">${s.dur?s.dur+' min':''}${s.rpe?' · RPE '+s.rpe:''}${s.planDate?' · 📅 piano del '+shortDate(s.planDate):''}</span>
   ${s.blocks.map(b=>`<div style="margin-top:3px"><span class="tag ${b.kind}">${KN[b.kind]}</span><span class="mut">${esc(blockText(b))}</span>${[...new Set(blockCaps(b))].map(capTag).join('')}</div>`).join('')}
   ${s.notes?`<div class="mut">${esc(s.notes)}</div>`:''}</div>
   <div class="btns" style="margin:0;flex-wrap:nowrap;align-self:flex-start"><button class="btn sec sm" data-edit="${s.id}">✎</button><button class="btn sec sm" data-del="${s.id}">🗑</button></div></div>`).join(''):'<div class="mut">Nessun allenamento registrato.</div>'}
 $('lFilter').onchange=renderLog;
 $('lList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.edit){const s=db.sessions.find(x=>x.id===b.dataset.edit);$('lId').value=s.id;$('lDate').value=s.date;$('lDur').value=s.dur??'';$('lRpe').value=s.rpe??'';$('lBw').value=s.bw??'';$('lNotes').value=s.notes||'';
+ if(b.dataset.edit){const s=db.sessions.find(x=>x.id===b.dataset.edit);$('lId').value=s.id;$('lPlanDate').value=s.planDate||'';$('lPlanInfo').textContent=s.planDate?'Collegato alla seduta del piano del '+shortDate(s.planDate):'';$('lDate').value=s.date;$('lDur').value=s.dur??'';$('lRpe').value=s.rpe??'';$('lBw').value=s.bw??'';$('lNotes').value=s.notes||'';
   $('lBlocks').innerHTML='';s.blocks.forEach(addBlock);blocksDirty=false;$('lTitle').textContent='Modifica allenamento';window.scrollTo(0,0)}
  if(b.dataset.del){if(!await ask('Eliminare questo allenamento?',{ok:'Elimina'}))return;const id=b.dataset.del;db.sessions=db.sessions.filter(x=>x.id!==id);markDel(id);save();rDel('s',id);renderLog()}};
 function markDel(id){db.deleted.push({id,t:Date.now()})}
@@ -739,11 +740,32 @@ function planWhy(cfg,ti,goal){const g={forza:'forza',forzares:'forza resistente'
  if(ti.weak==='traz')L.push(`Dai test la trazione è il punto debole (coeff. ${ti.trazC.toFixed(2)} contro dita ${ti.ditaC.toFixed(2)}): c'è sempre una seduta di forza alla sbarra.`);
  if(ti.last&&daysAgo(ti.last)>90)L.push(`L'ultimo test è del ${shortDate(ti.last)}: rifallo nella prima settimana per tarare meglio i carichi.`);
  return L}
-function sessDone(date){return db.sessions.some(s=>s.date===date)||db.outings.some(o=>o.date===date)}
+function sessDone(date){return db.sessions.some(s=>s.planDate?s.planDate===date:s.date===date)||db.outings.some(o=>o.date===date)}
+const planList=()=>db.plan?genPlan(db.plan.cfg).weeks.flatMap(w=>w.sess).filter(s=>!s.test):[];
+function relDay(d){const n=Math.round((new Date(d+'T12:00')-new Date(today()+'T12:00'))/864e5);return n===0?'Oggi':n===1?'Domani':n===-1?'Ieri':''}
+function renderLogPlan(){const L=planList(),td=today();$('lPlanBox').classList.toggle('hide',!L.length);if(!L.length)return;
+ const near=L.filter(s=>!sessDone(s.date)&&daysAgo(s.date)<8);const cur=$('lPlan').value;
+ $('lPlan').innerHTML='<option value="">— scegli una seduta del piano —</option>'+(near.length?near:L).map(s=>`<option value="${s.date}">${relDay(s.date)?relDay(s.date)+' · ':''}${s.dow} ${shortDate(s.date)} · ${esc(s.title)}</option>`).join('');
+ if([...$('lPlan').options].some(o=>o.value===cur))$('lPlan').value=cur}
+// turn a plan session into the parts of a logged session
+function planToBlocks(ps){const bl=[],corpo={kind:'corpo',ex:[]},notes=[];
+ const nums=t=>{const m=t.match(/(\d+)\s*(?:per mano\s*)?×\s*(\d+(?:[.,]\d+)?"?)/);const z=t.match(/(?:zavorra|—)\s*([+−-]?\d+(?:[.,]\d+)?)\s*kg/);
+  const g=t.match(/(\d+)\s*(giri|serie|blocchi)/);return {sets:m?+m[1]:g?+g[1]:null,reps:m?m[2].trim():'',load:z?+z[1].replace('−','-').replace(',','.'):null}};
+ ps.items.forEach(it=>{const t=it.t,lib=it.ex?findP(it.ex):null,n=nums(t);
+  if(/^Riscaldamento|^Defaticamento/.test(t)&&(!lib||lib.name==='Riscaldamento trave'))return;
+  const kind=lib?(lib.log||(lib.cat==='trave'?'trave':lib.cat==='arr'?'circuito':'corpo')):/Kilter/i.test(t)?'kilter':/^Boulder/i.test(t)?'boulder':/Corda|Falesia|Vie|tiri|ARC/i.test(t)?'corda':/4×4/.test(t)?'circuito':'corpo';
+  if(kind==='trave')bl.push({kind:'trave',proto:it.ex,sr:n.sets?n.sets+'×'+(n.reps||'1'):'',load:n.load,edge:(t.match(/(\d+)\s*mm/)||[])[1]?+t.match(/(\d+)\s*mm/)[1]:null});
+  else if(kind==='corpo'){const name=lib?lib.name.replace(/\s*[(·].*$/,'').replace(/:.*$/,''):t.replace(/:.*$/,'');corpo.ex.push(/^Core/.test(name)?{name:'Core (hollow body, L-sit, plank)',sets:8,reps:'30"',load:null}:{name:/^Antagonisti/.test(t)?'Push-up e dip':/^Trazioni forza/.test(name)?'Trazioni zavorrate':name,sets:n.sets,reps:n.reps,load:n.load})}
+  else bl.push({kind,focus:CAPS[it.cap||capOf(it.ex||t)]||'',count:/blocchi/.test(t)?n.sets:null});notes.push(t)});
+ if(corpo.ex.length)bl.splice(bl.findIndex(b=>b.kind!=='trave')<0?bl.length:bl.findIndex(b=>b.kind!=='trave'),0,corpo);return bl}
+$('lPlan').onchange=async()=>{const d=$('lPlan').value;if(!d)return;const ps=planList().find(s=>s.date===d);if(!ps)return;
+ if($('lBlocks').querySelectorAll('.block').length&&blocksDirty&&!await ask('Sostituire le parti già inserite con quelle della seduta del piano?',{ok:'Sostituisci'})){$('lPlan').value='';return}
+ $('lBlocks').innerHTML='';planToBlocks(ps).forEach(addBlock);blocksDirty=false;$('lPlanDate').value=d;if(!$('lDur').value&&db.plan)$('lDur').value=db.plan.cfg.min;
+ $('lPlanInfo').textContent=`Seduta del piano del ${shortDate(d)} (${ps.title}). Puoi modificare i valori o aggiungere altre parti qui sotto: quando salvi, quella seduta del piano risulta fatta.`};
 function exBtn(it){if(!it.ex)return '';const i=allPresets().findIndex(p=>p.name===it.ex);return i>=0?` <button class="btn sec sm" data-timer="${i}">⏱ Timer</button>`:''}
 function sessHTML(s,isToday){return `<div class="sess${isToday?' today':''}"><h4>${s.dow} ${shortDate(s.date)} · ${esc(s.title)} ${capTag(s.cap)} ${sessDone(s.date)?'<span class="done">✓ fatto</span>':''}</h4>
  <ul>${s.items.map(it=>`<li>${esc(it.t)}${exBtn(it)}</li>`).join('')}</ul></div>`}
-function renderPlan(){const P=db.plan;const tc=$('todayCard');
+function renderPlan(){renderLogPlan();const P=db.plan;const tc=$('todayCard');
  if(!P){$('planView').innerHTML='<div class="mut">Nessun piano attivo. Crea un ciclo di 4-6 settimane: lo costruisco in base a cosa vuoi allenare, al tempo che hai e ai tuoi test.</div>';$('planSetup').open=true;tc.classList.add('hide');return}
  const {weeks,ti,goal}=genPlan(P.cfg),td=today();const cur=weeks.findIndex(w=>w.sess.some(s=>s.date>=td))
  ;const endD=weeks.at(-1).sess.at(-1).date;
