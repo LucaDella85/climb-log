@@ -59,18 +59,44 @@ td small{color:var(--mut)}
 #modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}#modal.hide{display:none}.mbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;max-width:420px;width:100%}#mText{white-space:pre-line;margin-bottom:8px}
 canvas{width:100%;height:180px;background:#101511;border-radius:10px}
 .hide{display:none!important}
+header{display:flex;flex-wrap:wrap;align-items:center}
+header h1{flex:1;cursor:pointer}
+#gear{background:none;border:0;color:var(--mut);font-size:22px;padding:8px 14px;cursor:pointer;line-height:1}
+#gear.on{color:var(--acc)}
+nav{flex-basis:100%}
+.cap{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:20px;margin-left:4px;vertical-align:middle}
+.cap.forza{background:#5b1f1a;color:#ffb3a3}.cap.forzares{background:#5a3f16;color:#ffd08a}.cap.resistenza{background:#173d52;color:#9fd6f5}.cap.potenza{background:#3d2457;color:#d9b8ff}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chip{background:#2d3b33;color:var(--txt);border:1px solid transparent;border-radius:20px;padding:7px 12px;font-size:13px;cursor:pointer}
+.chip.on{border-color:var(--acc);color:var(--acc)}
+#tBar{height:6px;background:#0006;border-radius:3px;margin:12px 6px 0;overflow:hidden}#tBar i{display:block;height:100%;width:0;background:#fff8;transition:width .1s linear}
+#tNext{color:var(--mut);font-size:13px;margin-top:6px;min-height:18px}
+.lib{border-top:1px solid var(--line);padding:10px 0}.lib:first-of-type{border-top:0}
+.lib b{font-size:15px}.lib p{margin:4px 0;font-size:14px;color:#cfd9d2}
+details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--acc)}
+.bars .r{display:grid;grid-template-columns:110px 1fr 34px;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.bars .t{height:12px;background:#101511;border-radius:6px;overflow:hidden}.bars .t i{display:block;height:100%}
+.tag.kilter{background:#45401a;color:#f3e37a}
+.week{border:1px solid var(--line);border-radius:10px;margin:10px 0;overflow:hidden}
+.week>summary{cursor:pointer;padding:10px 12px;background:#18211c;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:8px}
+.week.cur>summary{background:#2c2614;color:var(--acc)}
+.sess{padding:10px 12px;border-top:1px solid var(--line)}.sess.today{background:#221d10}
+.sess h4{margin:0 0 4px;font-size:15px}.sess ul{margin:4px 0 0;padding-left:18px;font-size:14px}.sess li{margin:3px 0}
+.done{color:var(--ok);font-weight:600}
+.why{font-size:13px;color:#cfd9d2;background:#101511;border-radius:8px;padding:8px 10px;margin:8px 0}
+.refs{font-size:12px;color:var(--mut)}.refs a{color:var(--blue)}
+@media (prefers-reduced-motion:reduce){#tBar i,#tDisplay{transition:none}}
 </style>
 </head>
 <body>
 <header>
-<h1>🧗 Climb Log</h1>
+<h1 id="home">🧗 Climb Log</h1><button id="gear" aria-label="Impostazioni" title="Impostazioni">⚙︎</button>
 <nav id="nav">
 <button data-s="timer" class="on">Timer</button>
 <button data-s="log">Allenamenti</button>
-<button data-s="test">Test</button>
 <button data-s="crag">Falesia</button>
+<button data-s="test">Test</button>
 <button data-s="form">Forma</button>
-<button data-s="data">Dati</button>
 </nav>
 </header>
 <div id="modal" class="hide"><div class="mbox"><div id="mText"></div><input id="mInput" class="hide"><div class="btns"><button class="btn" id="mOk">OK</button><button class="btn sec" id="mCancel">Annulla</button></div></div></div>
@@ -78,16 +104,18 @@ canvas{width:100%;height:180px;background:#101511;border-radius:10px}
 
 <!-- TIMER -->
 <section id="s-timer" class="on">
+<div class="card hide" id="todayCard"></div>
 <div class="card">
-<div id="tDisplay" class="ph-done"><div id="tPhase">PRONTO</div><div id="tTime">0:00</div><div id="tInfo">Serie – · Rip –</div></div>
+<div id="tDisplay" class="ph-done"><div id="tPhase">PRONTO</div><div id="tTime">0:00</div><div id="tInfo">Serie – · Rip –</div><div id="tBar"><i></i></div><div id="tNext"></div></div>
 <div class="btns" style="justify-content:center">
 <button class="btn" id="tStart">Avvia</button><button class="btn sec" id="tPause">Pausa</button><button class="btn sec" id="tSkip">Salta ▶</button><button class="btn red" id="tStop">Stop</button>
 </div>
 </div>
 <div class="card">
 <h2>Protocollo</h2>
-<label>Preset<select id="tPreset"></select></label>
-<div class="mut" id="tDesc"></div>
+<div class="chips" id="tCaps"></div>
+<label>Esercizio / preset<select id="tPreset"></select></label>
+<div id="tDesc"></div>
 <div class="row" style="margin-top:8px">
 <label>Preparazione (s)<input type="number" id="tPrep" min="0"></label>
 <label>Lavoro (s)<input type="number" id="tWork" min="1"></label>
@@ -99,6 +127,11 @@ canvas{width:100%;height:180px;background:#101511;border-radius:10px}
 <div class="mut" id="tTotal"></div>
 <div class="btns"><button class="btn sec sm" id="tSavePreset">Salva come preset</button><button class="btn sec sm" id="tDelPreset">Elimina preset</button></div>
 <label style="margin-top:10px"><input type="checkbox" id="tVoice" style="width:auto"> Annuncio vocale delle fasi</label>
+</div>
+<div class="card"><h2>Libreria esercizi</h2>
+<div class="mut">Esercizi scelti dalla letteratura scientifica sull'allenamento dell'arrampicata. Il colore indica la capacità allenata: <span class="cap forza">Forza</span><span class="cap forzares">Forza resistente</span><span class="cap resistenza">Resistenza</span><span class="cap potenza">Potenza</span></div>
+<div id="tLib" style="margin-top:8px"></div>
+<div class="refs" id="tRefs"></div>
 </div>
 </section>
 
@@ -117,15 +150,15 @@ canvas{width:100%;height:180px;background:#101511;border-radius:10px}
 <div id="lBlocks"></div>
 <div class="mut">Aggiungi una parte:</div>
 <div class="btns" style="margin-top:4px">
-<button class="btn sec sm" data-add="trave">+ Trave</button><button class="btn sec sm" data-add="corpo">+ Corpo libero</button><button class="btn sec sm" data-add="boulder">+ Boulder</button><button class="btn sec sm" data-add="corda">+ Corda</button><button class="btn sec sm" data-add="circuito">+ Circuito</button>
+<button class="btn sec sm" data-add="trave">+ Trave</button><button class="btn sec sm" data-add="corpo">+ Corpo libero</button><button class="btn sec sm" data-add="boulder">+ Boulder</button><button class="btn sec sm" data-add="corda">+ Corda</button><button class="btn sec sm" data-add="circuito">+ Circuito</button><button class="btn sec sm" data-add="kilter">+ Kilterboard</button>
 </div>
 <label style="margin-top:10px">Note<textarea id="lNotes" placeholder="Sensazioni, dolori, cosa è andato bene/male"></textarea></label>
 <div class="btns"><button class="btn" id="lSave">Salva</button><button class="btn sec" id="lReset">Annulla</button></div>
 </div>
 <div class="card"><h2>Storico</h2>
-<label>Filtro<select id="lFilter"><option value="">Tutti</option><option value="secco">A secco (trave + corpo libero)</option><option value="trave">Trave</option><option value="corpo">Corpo libero</option><option value="boulder">Boulder</option><option value="corda">Corda</option><option value="circuito">Circuito</option></select></label>
+<label>Filtro<select id="lFilter"><option value="">Tutti</option><option value="secco">A secco (trave + corpo libero)</option><option value="trave">Trave</option><option value="corpo">Corpo libero</option><option value="boulder">Boulder</option><option value="corda">Corda</option><option value="circuito">Circuito</option><option value="kilter">Kilterboard</option></select></label>
 <div class="list" id="lList"></div></div>
-<datalist id="exNames"></datalist>
+<datalist id="exNames"></datalist><datalist id="traveNames"></datalist>
 </section>
 
 <!-- TEST -->
@@ -181,14 +214,33 @@ canvas{width:100%;height:180px;background:#101511;border-radius:10px}
 
 <!-- FORM -->
 <section id="s-form">
+<div class="card" id="planCard"><h2>Piano di allenamento</h2>
+<div id="planView"></div>
+<details id="planSetup"><summary class="btn sec sm" style="display:inline-block;list-style:none">⚙︎ Crea o modifica il piano</summary>
+<div class="row" style="margin-top:10px">
+<label>Cosa vuoi allenare<select id="plGoal"><option value="forza">Forza delle dita e della trazione</option><option value="forzares">Forza resistente (vie lavorate, sezioni dure)</option><option value="resistenza">Resistenza (vie lunghe, continuità)</option><option value="potenza">Potenza (boulder, movimenti dinamici)</option><option value="equilibrato">Un po' di tutto</option></select></label>
+<label>Dove arrampichi di più<select id="plDisc"><option value="corda">Falesia / corda</option><option value="boulder">Boulder</option></select></label>
+<label>Durata del ciclo<select id="plWeeks"><option value="4">4 settimane</option><option value="5">5 settimane</option><option value="6" selected>6 settimane</option></select></label>
+<label>Sedute a settimana<select id="plDays"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+<label>Tempo per seduta<select id="plMin"><option value="45">45 min</option><option value="60">1 ora</option><option value="90" selected>1 ora e mezza</option><option value="120">2 ore</option></select></label>
+<label>Livello<select id="plLevel"><option value="base">Base (fino a ~6b)</option><option value="inter" selected>Intermedio (6c–7b)</option><option value="avanz">Avanzato (7b+ e oltre)</option></select></label>
+<label>Inizio<input type="date" id="plStart"></label>
+</div>
+<div class="mut">Attrezzatura disponibile (la trave c'è sempre):</div>
+<div class="chips" id="plEq"></div>
+<div class="btns"><button class="btn" id="plMake">Crea piano</button><button class="btn sec" id="plClear">Elimina piano</button></div>
+</details>
+</div>
 <div class="card"><h2>Ultime 4 settimane</h2><div class="kpi" id="fKpi"></div></div>
 <div class="card"><h2>Carico settimanale</h2><canvas id="fLoad" width="700" height="180"></canvas><div class="mut" id="fLegend"></div></div>
 <div class="card"><h2>Forza dita (trave)</h2><canvas id="fHang" width="700" height="180"></canvas><div class="mut">(peso + carico) / peso corporeo, miglior valore per seduta di trave. Servono peso corporeo e carico.</div></div>
+<div class="card"><h2>Capacità allenate (4 settimane)</h2><div class="bars" id="fCaps"></div><div class="mut">Quante volte hai lavorato ciascuna capacità, contando le parti delle sedute e gli esercizi.</div></div>
 <div class="card"><h2>Suggerimenti</h2><div id="fSug"></div><div class="mut">Regole semplici basate su allenamenti, test e uscite: sono indicazioni, non un piano di allenamento.</div></div>
 </section>
 
 <!-- DATA -->
 <section id="s-data">
+<div class="card" style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">⚙︎ Impostazioni</h2><button class="btn sec sm" id="dBack">← Indietro</button></div>
 <div class="card"><h2>Profilo</h2>
 <div class="row"><label>Peso corporeo attuale (kg)<input type="number" step="0.1" id="pBw"></label>
 <label>Obiettivo (grado)<select id="pGoal"></select></label></div>
@@ -202,7 +254,7 @@ canvas{width:100%;height:180px;background:#101511;border-radius:10px}
 <div class="mut" id="dMsg"></div>
 </div>
 <div class="card"><h2>Zona pericolosa</h2><button class="btn red sm" id="dWipe">Cancella tutti i dati</button></div>
-<div class="mut" style="text-align:center">Climb Log v0.2</div>
+<div class="mut" style="text-align:center">Climb Log v0.3</div>
 </section>
 </main>
 
@@ -210,7 +262,7 @@ canvas{width:100%;height:180px;background:#101511;border-radius:10px}
 {
 // ---------- Storage ----------
 const KEY='climblog_v1';
-const DEF={sessions:[],outings:[],presets:[],tests:[],testDefs:[],profile:{bw:null,goal:''},deleted:[],updated:0};
+const DEF={sessions:[],outings:[],presets:[],tests:[],testDefs:[],profile:{bw:null,goal:''},plan:null,deleted:[],updated:0};
 const $=id=>document.getElementById(id);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 // old sessions (v0.1) had one "type"; now a session has a list of parts ("blocks")
@@ -239,44 +291,90 @@ const gradeOpts=()=>'<option value="">—</option><optgroup label="Francese (vie
 const gName=g=>String(g||'').replace(/^F(.*)/,'$1 Font');
 const STYLES=[['os','A vista'],['fl','Flash'],['rp','Rotpunkt'],['tr','Top rope'],['wk','Lavorata (non chiusa)']];
 const styleName=s=>(STYLES.find(x=>x[0]===s)||['',s])[1];
-const KN={trave:'Trave',corpo:'Corpo libero',boulder:'Boulder',corda:'Corda',circuito:'Circuito',falesia:'Falesia'};
+const KN={trave:'Trave',corpo:'Corpo libero',boulder:'Boulder',corda:'Corda',circuito:'Circuito',kilter:'Kilterboard',falesia:'Falesia'};
+const CAPS={forza:'Forza',forzares:'Forza resistente',resistenza:'Resistenza',potenza:'Potenza'};
+const capTag=c=>c&&CAPS[c]?`<span class="cap ${c}">${CAPS[c]}</span>`:'';
 
 // ---------- Nav ----------
-$('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;
- document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
- document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+b.dataset.s));
- if(b.dataset.s==='form')renderForm();window.scrollTo(0,0)};
-function go(s){document.querySelector(`nav button[data-s="${s}"]`).click()}
+let lastTab='timer';
+function go(s){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.s===s));$('gear').classList.toggle('on',s==='data');
+ document.querySelectorAll('section').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));if(s!=='data')lastTab=s;
+ if(s==='form')renderForm();window.scrollTo(0,0)}
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.s)};
+$('gear').onclick=()=>go($('s-data').classList.contains('on')?lastTab:'data');
+$('dBack').onclick=()=>go(lastTab);$('home').onclick=()=>go('timer');
 
 // ---------- Timer ----------
+// Exercise library. cap = capacity trained; src = key into REFS (studies the protocol comes from).
+// log = which part of a session the timer fills in when the exercise is finished.
 const BUILTIN=[
- {cat:'trave',name:'FD_MAX_A · 10" on / 2\' off × 6',prep:10,work:10,rest:0,reps:1,sets:6,setRest:120,desc:'Forza massimale: tacca 18 mm semiarcuato con zavorra. Se chiudi l\'ultima serie a 10" aumenta 1 kg la volta dopo.'},
- {cat:'trave',name:'FD_MAX_B · 10-13" on / 3\' off',prep:10,work:13,rest:0,reps:1,sets:4,setRest:180,desc:'Forza massimale: tacca 24 mm con zavorra, serie 3-4-5-5 nelle settimane. Oltre 13" +1 kg, sotto 10" −1 kg.'},
- {cat:'trave',name:'FD_RES · 10"/5" × 4, 1\' rec',prep:10,work:10,rest:5,reps:4,sets:4,setRest:60,desc:'Forza resistente: tacca 29 mm, serie 3-4-5-5. Fallire verso 6-7" nell\'ultima ripetizione.'},
- {cat:'trave',name:'FD_RES · 10"/5" × 5, 1\' rec',prep:10,work:10,rest:5,reps:5,sets:3,setRest:60,desc:'Dalla 5ª settimana: 5 ripetizioni, si riparte da 3 serie.'},
- {cat:'trave',name:'Max hang 10" (5 serie)',prep:10,work:10,rest:0,reps:1,sets:5,setRest:180},
- {cat:'trave',name:'Repeaters 7/3 (6 rip × 6 serie)',prep:10,work:7,rest:3,reps:6,sets:6,setRest:180},
- {cat:'trave',name:'Riscaldamento trave',prep:10,work:10,rest:20,reps:6,sets:2,setRest:60},
- {cat:'corpo',name:'Trazioni forza max (rec 5\')',prep:10,work:20,rest:0,reps:1,sets:6,setRest:300,desc:'TR opzione A: es. 6×3 zavorrate, recupero sempre 5\'.'},
- {cat:'corpo',name:'Trazioni TTF 12 serie (rec 3\')',prep:10,work:45,rest:0,reps:1,sets:12,setRest:180,desc:'TR opzione B: 12-18 ripetizioni a esaurimento, recupero 3-5\'.'},
- {cat:'corpo',name:'Core: 30" on / 30" off × 8',prep:10,work:30,rest:30,reps:8,sets:1,setRest:0,desc:'Hollow body, plank, L-sit… alternando gli esercizi.'},
- {cat:'corpo',name:'EMOM 10\' (1 serie al minuto)',prep:10,work:60,rest:0,reps:10,sets:1,setRest:0,desc:'A ogni minuto parte una serie: push-up, dip, trazioni…'},
- {cat:'arr',name:'Circuito 4×4 (4\' on / 4\' off)',prep:10,work:240,rest:0,reps:1,sets:4,setRest:240},
+ // Trave
+ {cat:'trave',cap:'forza',name:'Max hangs 10"',prep:10,work:10,rest:0,reps:1,sets:6,setRest:150,src:['lopez','gilmore'],desc:'Sospensioni da 10" su tacca ~18-20 mm con zavorra, all\'85-95% del massimale (dovresti poter tenere ~13"). 6 ripetizioni, 2-3\' di recupero. È il metodo più studiato per la forza massima delle dita.'},
+ {cat:'trave',cap:'forza',name:'FD_MAX_A · 10" / 2\' × 6',prep:10,work:10,rest:0,reps:1,sets:6,setRest:120,desc:'Dal tuo programma: tacca 18 mm semiarcuato con zavorra. Se chiudi l\'ultima serie a 10" aumenta 1 kg la volta dopo.'},
+ {cat:'trave',cap:'forza',name:'FD_MAX_B · 10-13" / 3\'',prep:10,work:13,rest:0,reps:1,sets:4,setRest:180,src:['lopez'],desc:'Dal tuo programma: tacca 24 mm con zavorra, serie 3-4-5-5 nelle settimane. Oltre 13" +1 kg, sotto 10" −1 kg. Dalla 5ª settimana tacca minima senza zavorra.'},
+ {cat:'trave',cap:'forza',name:'Abrahangs (bassa intensità)',prep:10,work:10,rest:20,reps:6,sets:6,setRest:30,src:['gilmore'],desc:'Piedi a terra, carico leggero: solo una piccola tensione negli avambracci. 6 serie su prese diverse (half crimp, open, coppie di dita). Stimolo per i tendini, si può fare anche spesso (≥6 h tra le sedute). Sommato ai max hangs, i guadagni si sono sommati.'},
+ {cat:'trave',cap:'forzares',name:'IntHangs · 10"/5" × 4, 1\' rec',prep:10,work:10,rest:5,reps:4,sets:4,setRest:60,src:['lopez'],desc:'Sospensioni intermittenti su tacca piccola (tale da reggere ~30" in totale), 4-5 ripetizioni, 3-5 serie. In 8 settimane +45% di resistenza delle dita negli scalatori avanzati. È il tuo FD_RES.'},
+ {cat:'trave',cap:'forzares',name:'IntHangs · 10"/5" × 5, 1\' rec',prep:10,work:10,rest:5,reps:5,sets:3,setRest:60,src:['lopez'],desc:'Seconda fase (dalla 5ª settimana): 5 ripetizioni per serie, si riparte da 3 serie.'},
+ {cat:'trave',cap:'forzares',name:'Intermittenti 80% · 10"/6" × 12',prep:10,work:10,rest:6,reps:12,sets:3,setRest:480,src:['devise'],desc:'10" di sospensione e 6" di pausa all\'80% della forza massima, fino a 12 ripetizioni, 3 serie con 8\' di recupero. Nello studio ha migliorato insieme forza massima, forza resistente e resistenza.'},
+ {cat:'trave',cap:'forzares',name:'Repeaters 7"/3" × 6',prep:10,work:7,rest:3,reps:6,sets:6,setRest:180,desc:'Il classico 7 on / 3 off: 6 ripetizioni, 6 serie, 3\' di recupero. Carico che ti faccia arrivare stanco alle ultime ripetizioni dell\'ultima serie.'},
+ {cat:'trave',cap:'resistenza',name:'Intermittenti 60% · 10"/6" × 24',prep:10,work:10,rest:6,reps:24,sets:2,setRest:360,src:['devise'],desc:'Carico basso (~60% della forza massima, spesso con elastico o piedi d\'appoggio), 24 ripetizioni da 10"/6", 2 serie con 6\' di recupero. Migliora la resistenza, non la forza massima.'},
+ {cat:'trave',cap:'forza',name:'Riscaldamento trave',prep:10,work:10,rest:20,reps:6,sets:2,setRest:60,desc:'Carico progressivo, sempre lontano dal limite. Da fare prima di ogni protocollo di trave.'},
+ // Sbarra
+ {cat:'sbarra',cap:'forza',name:'Bloccaggi isometrici a 3 angoli',prep:10,work:6,rest:4,reps:3,sets:4,setRest:180,log:'corpo',src:['exel'],desc:'Alla sbarra, senza fare trazioni: tieni 5-6" a braccia tese (scapole attive), poi a gomito a 135° e infine a 90°. Una ripetizione per angolo, 4 giri con 3\' di recupero. A braccia piegate spalle e gomiti lavorano molto di più: aumenta il carico con cautela.'},
+ {cat:'sbarra',cap:'forzares',name:'Frenchies (trazione + bloccaggi)',prep:10,work:40,rest:0,reps:1,sets:4,setRest:180,log:'corpo',desc:'Una trazione completa e blocchi 5" in alto, poi una trazione e blocchi a 90°, poi una e blocchi a 135°: questo è un ciclo. 2-3 cicli di fila per serie, 4 serie.'},
+ {cat:'sbarra',cap:'forza',name:'Bloccaggio monobraccio assistito',prep:10,work:5,rest:0,reps:1,sets:10,setRest:90,log:'corpo',desc:'Bloccaggio a 90° su un braccio, aiutandoti con l\'altra mano su un elastico o su una fettuccia. 5 per braccio alternati, 90" tra le ripetizioni.'},
+ {cat:'sbarra',cap:'forza',name:'Trazioni forza max (rec 5\')',prep:10,work:20,rest:0,reps:1,sets:6,setRest:300,log:'corpo',desc:'TR opzione A del tuo programma: es. 6×3 zavorrate, recupero sempre 5\'.'},
+ {cat:'sbarra',cap:'forzares',name:'Trazioni TTF 12 serie (rec 3\')',prep:10,work:45,rest:0,reps:1,sets:12,setRest:180,log:'corpo',desc:'TR opzione B: 12-18 ripetizioni a esaurimento (con scarico se serve), recupero 3-5\'.'},
+ {cat:'sbarra',cap:'potenza',name:'Trazioni esplosive',prep:10,work:15,rest:0,reps:1,sets:5,setRest:150,log:'corpo',desc:'3-5 trazioni alla massima velocità (petto alla sbarra o stacco delle mani). Ferma la serie appena la velocità cala.'},
+ // Pinze
+ {cat:'pinza',cap:'forza',name:'Pinch block · 10" per mano',prep:10,work:10,rest:0,reps:1,sets:8,setRest:90,log:'corpo',src:['pinch'],desc:'Solleva il blocco a pinza con un peso che riesci a tenere ~10". Alterna le mani (4 per mano), aumenta il carico quando chiudi tutte le serie. Nello studio il lavoro con carico aggiunto ha migliorato la forza in pinza più che ridurre la presa.'},
+ {cat:'pinza',cap:'forza',name:'Sospensioni su pinze',prep:10,work:10,rest:0,reps:1,sets:5,setRest:180,log:'corpo',desc:'Sospensioni a due mani sulle pinze della trave (o su un blocco largo), 10" con carico o scarico per arrivare vicino al limite, 3\' di recupero.'},
+ {cat:'pinza',cap:'forzares',name:'Pinch block intermittente 7"/3"',prep:10,work:7,rest:3,reps:6,sets:4,setRest:120,log:'corpo',desc:'Come i repeaters ma con il blocco a pinza: 6 ripetizioni 7"/3" per mano, 4 serie (2 per mano).'},
+ // Corpo libero
+ {cat:'corpo',cap:'forza',name:'Core: 30" on / 30" off × 8',prep:10,work:30,rest:30,reps:8,sets:1,setRest:0,desc:'Hollow body, plank, L-sit… alternando gli esercizi.'},
+ {cat:'corpo',cap:'resistenza',name:'EMOM 10\' (1 serie al minuto)',prep:10,work:60,rest:0,reps:10,sets:1,setRest:0,desc:'A ogni minuto parte una serie: push-up, dip, trazioni…'},
+ // Arrampicata / board
+ {cat:'arr',cap:'potenza',name:'Kilterboard · boulder al limite',prep:10,work:45,rest:0,reps:1,sets:6,setRest:210,log:'kilter',src:['stien'],desc:'4-6 blocchi vicini al tuo massimo, massimo 3 tentativi ciascuno, 3-4\' di recupero tra un tentativo e l\'altro. Lavora su potenza, forza e movimento; tieni l\'angolo costante per confrontare le sedute.'},
+ {cat:'arr',cap:'forzares',name:'Kilterboard · 4×4',prep:10,work:120,rest:0,reps:4,sets:4,setRest:240,log:'kilter',desc:'4 blocchi di fila (3-4 gradi sotto il massimo), ripetuti 4 volte con 4\' di recupero. Classico allenamento di forza resistente.'},
+ {cat:'arr',cap:'potenza',name:'Campus board',prep:10,work:10,rest:0,reps:1,sets:16,setRest:180,log:'circuito',src:['stien'],desc:'Ladders, bumps, double dyno: 4 esercizi × 4 serie alla massima velocità, 3\' di recupero. Solo dopo un buon riscaldamento e con dita già allenate. In 5 settimane ha migliorato forza esplosiva e boulder.'},
+ {cat:'arr',cap:'forzares',name:'Circuito 4×4 (4\' on / 4\' off)',prep:10,work:240,rest:0,reps:1,sets:4,setRest:240,log:'circuito'},
+ {cat:'arr',cap:'resistenza',name:'Intervalli 1\'/1\' × 10',prep:10,work:60,rest:60,reps:10,sets:2,setRest:300,log:'circuito',src:['fryer'],desc:'1\' di arrampicata (traverso o board facile) e 1\' di pausa, 10 volte, 2 serie. Lavora sulla capacità di recuperare tra uno sforzo e l\'altro.'},
+ {cat:'arr',cap:'resistenza',name:'ARC 20\' continui',prep:10,work:1200,rest:0,reps:1,sets:2,setRest:600,log:'corda',src:['fryer'],desc:'20-30\' di arrampicata continua facile: leggera ghisa ma mai a cedere. Base aerobica degli avambracci; utile a inizio ciclo o come recupero attivo.'},
 ];
-const CATS={trave:'Trave',corpo:'Corpo libero',arr:'Arrampicata'};
+const REFS={
+ lopez:['López-Rivera & González-Badillo 2019, J Hum Kinet','https://pmc.ncbi.nlm.nih.gov/articles/PMC6458579/'],
+ devise:['Devise et al. 2022, Front Sports Act Living','https://pmc.ncbi.nlm.nih.gov/articles/PMC9039162/'],
+ gilmore:['Gilmore et al. 2024, Sports Med Open','https://pmc.ncbi.nlm.nih.gov/articles/PMC11576708/'],
+ exel:['Exel et al. 2023, Front Sports Act Living','https://pmc.ncbi.nlm.nih.gov/articles/PMC10623130/'],
+ stien:['Stien et al. 2021, J Sports Sci Med','https://www.jssm.org/jssm-20-438.xml-Fulltext'],
+ pinch:['Studio RCT sulla trave, Sci Rep 2021 (pinza)','https://www.nature.com/articles/s41598-021-92898-2'],
+ fryer:['Fryer et al. 2020, forza critica degli avambracci','https://eprints.glos.ac.uk/8771'],
+};
+const CATS={trave:'Trave',sbarra:'Sbarra',pinza:'Pinze',corpo:'Corpo libero',arr:'Arrampicata e board'};
+let capFilter='';
 const F=['prep','work','rest','reps','sets','setRest'],FI={prep:'tPrep',work:'tWork',rest:'tRest',reps:'tReps',sets:'tSets',setRest:'tSetRest'};
 function allPresets(){return BUILTIN.map(p=>({...p,builtin:1})).concat(db.presets.map(p=>({cat:'trave',...p})))}
-function presetOpts(){const ps=allPresets();return Object.keys(CATS).map(c=>`<optgroup label="${CATS[c]}">`+ps.map((p,i)=>p.cat===c?`<option value="${i}">${esc(p.name)}${p.builtin?'':' ★'}</option>`:'').join('')+'</optgroup>').join('')}
-function renderPresets(sel){const ps=allPresets();$('tPreset').innerHTML=presetOpts();
+function presetOpts(){const ps=allPresets();return Object.keys(CATS).map(c=>{const o=ps.map((p,i)=>p.cat===c&&(!capFilter||p.cap===capFilter)?`<option value="${i}">${esc(p.name)}${p.cap?' · '+CAPS[p.cap]:''}${p.builtin?'':' ★'}</option>`:'').join('');return o?`<optgroup label="${CATS[c]}">${o}</optgroup>`:''}).join('')}
+function renderCaps(){$('tCaps').innerHTML=[['','Tutti']].concat(Object.entries(CAPS)).map(([k,n])=>`<button class="chip${capFilter===k?' on':''}" data-cap="${k}">${n}</button>`).join('')}
+$('tCaps').onclick=e=>{const b=e.target.closest('[data-cap]');if(!b)return;capFilter=b.dataset.cap;renderCaps();const cur=$('tPreset').value;$('tPreset').innerHTML=presetOpts();
+ if([...$('tPreset').options].some(o=>o.value===cur))$('tPreset').value=cur;applyPreset()};
+const srcLinks=p=>(p.src||[]).map(k=>REFS[k]?`<a href="${REFS[k][1]}" target="_blank" rel="noopener">${REFS[k][0]}</a>`:'').join(' · ');
+function renderLib(){$('tLib').innerHTML=Object.keys(CATS).map(c=>{const ps=allPresets().map((p,i)=>[p,i]).filter(([p])=>p.cat===c);if(!ps.length)return '';
+ return `<details class="cat"><summary>${CATS[c]} (${ps.length})</summary>`+ps.map(([p,i])=>`<div class="lib"><b>${esc(p.name)}</b>${capTag(p.cap)}${p.builtin?'':' <span class="mut">★ tuo</span>'}
+  <p>${esc(p.desc||'')}</p><div class="mut">${p.sets} serie × ${p.reps} rip · ${p.work}" lavoro${p.rest?' / '+p.rest+'" pausa':''}${p.setRest?' · rec '+mmss(p.setRest):''}</div>
+  ${p.src?`<div class="refs">Fonte: ${srcLinks(p)}</div>`:''}<button class="btn sec sm" style="margin-top:6px" data-use="${i}">Usa nel timer</button></div>`).join('')+'</details>'}).join('');
+ $('tRefs').innerHTML='Studi: '+Object.values(REFS).map(r=>`<a href="${r[1]}" target="_blank" rel="noopener">${r[0]}</a>`).join(' · ')}
+$('tLib').onclick=e=>{const b=e.target.closest('[data-use]');if(!b)return;capFilter='';renderCaps();$('tPreset').innerHTML=presetOpts();$('tPreset').value=b.dataset.use;applyPreset();window.scrollTo({top:0,behavior:'smooth'})};
+function renderPresets(sel){const ps=allPresets();renderCaps();renderLib();$('tPreset').innerHTML=presetOpts();
  let i=sel!=null?sel:+(localStorage.getItem('climblog_preset')||0);if(!(i<ps.length))i=0;$('tPreset').value=i;applyPreset()}
 function curPreset(){return allPresets()[+$('tPreset').value]}
-function applyPreset(){const p=curPreset();if(!p)return;F.forEach(k=>$(FI[k]).value=p[k]);$('tDesc').textContent=p.desc||'';try{localStorage.setItem('climblog_preset',$('tPreset').value)}catch(e){}updTotal()}
+function applyPreset(){const p=curPreset();if(!p)return;F.forEach(k=>$(FI[k]).value=p[k]);$('tDesc').innerHTML=(p.cap?capTag(p.cap)+' ':'')+`<span class="mut">${esc(p.desc||'')}</span>`+(p.src?`<div class="refs">Fonte: ${srcLinks(p)}</div>`:'');try{localStorage.setItem('climblog_preset',$('tPreset').value)}catch(e){}updTotal()}
 function cfg(){const c={};F.forEach(k=>c[k]=Math.max(0,+$(FI[k]).value||0));c.reps=Math.max(1,c.reps);c.sets=Math.max(1,c.sets);c.work=Math.max(1,c.work);return c}
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const totalSec=c=>c.prep+c.sets*(c.reps*c.work+(c.reps-1)*c.rest)+(c.sets-1)*c.setRest;
 function updTotal(){const c=cfg();$('tTotal').textContent=`Durata totale ≈ ${mmss(totalSec(c))} · tempo di lavoro ${mmss(c.sets*c.reps*c.work)}`}
 $('tPreset').onchange=applyPreset;F.forEach(k=>$(FI[k]).oninput=updTotal);
-$('tSavePreset').onclick=async()=>{const n=await ask('Nome del preset',{input:1,ok:'Salva'});if(!n)return;const cat=curPreset()?.cat||'trave';const p={id:uid(),name:n,cat,...cfg(),mod:Date.now()};db.presets.push(p);save();rPut('p',p);renderPresets(allPresets().length-1)};
+$('tSavePreset').onclick=async()=>{const n=await ask('Nome del preset',{input:1,ok:'Salva'});if(!n)return;const cp=curPreset()||{};const p={id:uid(),name:n,cat:cp.cat||'trave',cap:cp.cap||'',log:cp.log||'',...cfg(),mod:Date.now()};db.presets.push(p);save();rPut('p',p);renderPresets(allPresets().length-1)};
 $('tDelPreset').onclick=async()=>{const p=curPreset();if(p.builtin)return note('I preset di base non si possono eliminare.');if(!await ask('Eliminare "'+p.name+'"?',{ok:'Elimina'}))return;db.presets=db.presets.filter(x=>x.id!==p.id);markDel(p.id);save();rDel('p',p.id);renderPresets(0)};
 
 let T=null,actx=null,wake=null;
@@ -287,43 +385,49 @@ function buildPhases(c,cat){const W=cat==='trave'?'APPENDI':'VAI',ph=[];if(c.pre
   if(s<c.sets&&c.setRest)ph.push({k:'set',n:'RECUPERO SERIE',d:c.setRest,s,r:c.reps})}return ph}
 async function lockWake(){try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}
 function start(){if(T&&T.paused){T.paused=false;T.end=performance.now()+T.left*1000;loop();return}
- if(T)return;const c=cfg(),p=curPreset()||{};T={c,cat:p.cat||'trave',name:p.name||'',ph:buildPhases(c,p.cat),i:-1,paused:false};lockWake();beep(660,.05,.01);next()}
+ if(T)return;const c=cfg(),p=curPreset()||{};T={c,cat:p.cat||'trave',log:p.log||(p.cat==='trave'?'trave':p.cat==='arr'?'circuito':'corpo'),name:p.name||'',ph:buildPhases(c,p.cat),i:-1,paused:false};lockWake();beep(660,.05,.01);next()}
 function next(){T.i++;if(T.i>=T.ph.length)return finish();const p=T.ph[T.i];T.end=performance.now()+p.d*1000;T.lastS=null;
  beep(p.k==='work'?1200:600,.35);say(p.k==='work'?'Vai':p.k==='prep'?'Preparati':'Recupero');loop()}
 function loop(){if(!T||T.paused)return;const p=T.ph[T.i];const left=(T.end-performance.now())/1000;T.left=left;
  if(left<=0)return next();const s=Math.ceil(left);if(s!==T.lastS){T.lastS=s;if(s<=3&&p.d>3)beep(880,.08)}
  show(p,left);T.raf=setTimeout(loop,100)}
 function show(p,left){$('tDisplay').className='ph-'+p.k;$('tPhase').textContent=p.n;$('tTime').textContent=mmss(left);
- $('tInfo').textContent=`Serie ${p.s}/${T.c.sets} · Rip ${p.r}/${T.c.reps}`}
+ $('tInfo').textContent=`Serie ${p.s}/${T.c.sets} · Rip ${p.r}/${T.c.reps}`;$('tBar').firstChild.style.width=(100*(1-left/p.d)).toFixed(1)+'%';
+ const nx=T.ph[T.i+1];$('tNext').textContent=nx?'Poi: '+nx.n.toLowerCase()+' '+mmss(nx.d):'Ultima fase'}
 function pause(){if(!T||T.paused)return;T.paused=true;clearTimeout(T.raf);$('tPhase').textContent='PAUSA'}
-function stop(){if(T)clearTimeout(T.raf);T=null;wake?.release?.();wake=null;$('tDisplay').className='ph-done';$('tPhase').textContent='PRONTO';$('tTime').textContent='0:00';$('tInfo').textContent='Serie – · Rip –'}
-function finish(){const {c,cat,name}=T;stop();$('tPhase').textContent='FINITO 💪';beep(1200,.2);setTimeout(()=>beep(1500,.4),250);say('Finito');
+function stop(){if(T)clearTimeout(T.raf);T=null;wake?.release?.();wake=null;$('tDisplay').className='ph-done';$('tPhase').textContent='PRONTO';$('tTime').textContent='0:00';$('tInfo').textContent='Serie – · Rip –';$('tBar').firstChild.style.width='0';$('tNext').textContent=''}
+function finish(){const {c,log,name}=T;stop();$('tPhase').textContent='FINITO 💪';beep(1200,.2);setTimeout(()=>beep(1500,.4),250);say('Finito');
  setTimeout(async()=>{if(!await ask('Allenamento finito. Lo registro nel diario?',{ok:'Sì, registra',cancel:'No'}))return;
   // add to the session being edited for today if there is one, otherwise start a new one
   if(!($('lDate').value===today()&&$('lBlocks').children.length&&blocksDirty))resetLog(true);
   const min=Math.max(1,Math.round(totalSec(c)/60));
-  if(cat==='trave')addBlock({kind:'trave',proto:name,sr:c.sets+'×'+c.reps});
-  else if(cat==='corpo')addBlock({kind:'corpo',ex:[{name:name.replace(/\s*\(.*$/,''),sets:c.sets,reps:null,load:null}]});
-  else addBlock({kind:'circuito',focus:'Resistenza'});
+  const cap=capOf(name);
+  if(log==='trave')addBlock({kind:'trave',proto:name,sr:c.sets+'×'+c.reps});
+  else if(log==='corpo')addBlock({kind:'corpo',ex:[{name:name.replace(/\s*[(·].*$/,''),sets:c.sets,reps:null,load:null}]});
+  else addBlock({kind:log,focus:CAPS[cap]||''});
   $('lDur').value=(+$('lDur').value||0)+min;go('log')},400)}
 $('tStart').onclick=start;$('tPause').onclick=pause;$('tStop').onclick=stop;$('tSkip').onclick=()=>{if(T&&!T.paused){clearTimeout(T.raf);next()}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&T&&!T.paused)lockWake()});
 
 // ---------- Log (sessions made of blocks) ----------
-const EXERCISES=['Trazioni','Trazioni zavorrate','Trazioni TTF','Trazioni con elastico','Trazioni a un braccio (assistite)','Lock-off','Typewriter','Dip','Push-up','Pike push-up','Military press','Panca piana','Rematore','Curl bicipiti','Front lever','Hollow body','Plank','L-sit','Toes to bar','Squat','Bulgarian squat','Pistol squat','Deadlift','Romanian deadlift','Estensori dita (elastico)','Rotatori spalla','Stretching / mobilità'];
-const QUICK=['Trazioni','Trazioni zavorrate','Trazioni TTF','Trazioni con elastico','Dip','Push-up','Hollow body','Plank'];
+const EXERCISES=['Trazioni','Trazioni zavorrate','Trazioni TTF','Trazioni con elastico','Trazioni esplosive','Trazioni a un braccio (assistite)','Bloccaggi isometrici a 3 angoli','Frenchies','Bloccaggio monobraccio assistito','Lock-off','Typewriter','Pinch block','Pinch block intermittente','Sospensioni su pinze','Dip','Push-up','Pike push-up','Military press','Panca piana','Rematore','Curl bicipiti','Front lever','Hollow body','Plank','L-sit','Toes to bar','Squat','Bulgarian squat','Pistol squat','Deadlift','Romanian deadlift','Estensori dita (elastico)','Rotatori spalla','Stretching / mobilità'];
+const QUICK=['Trazioni zavorrate','Trazioni TTF','Trazioni con elastico','Bloccaggi isometrici a 3 angoli','Frenchies','Trazioni esplosive','Pinch block','Sospensioni su pinze','Dip','Push-up','Hollow body','Plank'];
+// capacity of an exercise, from its name (library first, then common bodyweight exercises)
+const EXCAP={'trazioni zavorrate':'forza','trazioni ttf':'forzares','trazioni con elastico':'forzares','trazioni':'forzares','bloccaggi':'forza','lock-off':'forza','frenchies':'forzares','trazioni esplosive':'potenza','pinch block intermittente':'forzares','pinch block':'forza','sospensioni su pinze':'forza','dip':'forza','push-up':'resistenza','hollow body':'forza','plank':'forza','l-sit':'forza','front lever':'forza','typewriter':'forza','campus':'potenza','max hang':'forza','fd_max':'forza','abrahang':'forza','inthang':'forzares','fd_res':'forzares','repeater':'forzares','intermittenti 80':'forzares','intermittenti 60':'resistenza','4×4':'forzares','4x4':'forzares','arc':'resistenza','intervalli':'resistenza','boulder al limite':'potenza'};
+function capOf(name){const n=String(name||'').toLowerCase();if(!n)return '';const lib=BUILTIN.concat(db.presets).find(p=>p.name&&p.name.toLowerCase()===n);if(lib&&lib.cap)return lib.cap;
+ let best='',bl=0;for(const k in EXCAP)if(n.includes(k)&&k.length>bl){best=EXCAP[k];bl=k.length}return best}
 let blocksDirty=false;
 function exRow(box,e={}){const d=document.createElement('div');d.className='exr';
  d.innerHTML=`<input class="en" list="exNames" placeholder="Esercizio" value="${esc(e.name)}"><input class="es" type="number" min="0" placeholder="Serie" value="${e.sets??''}"><input class="ep" placeholder="Rip/sec" value="${esc(e.reps??'')}"><input class="el" type="number" step="0.5" placeholder="kg ±" value="${e.load??''}"><button class="btn sec sm" type="button">✕</button>`;
  d.querySelector('button').onclick=()=>d.remove();box.appendChild(d)}
 function addBlock(b){blocksDirty=true;const d=document.createElement('div');d.className='block';d.dataset.kind=b.kind;
  let h=`<div class="bhead"><span class="tag ${b.kind}">${KN[b.kind]}</span><button class="btn sec sm" type="button" data-rm>✕ Rimuovi</button></div>`;
- if(b.kind==='trave')h+=`<div class="row"><label>Protocollo<input class="b-proto" placeholder="es. FD_MAX_A" value="${esc(b.proto)}"></label><label>Presa (mm)<input type="number" class="b-edge" placeholder="20" value="${b.edge??''}"></label>
+ if(b.kind==='trave')h+=`<div class="row"><label>Protocollo<input class="b-proto" list="traveNames" placeholder="es. Max hangs 10&quot;" value="${esc(b.proto)}"></label><label>Presa (mm)<input type="number" class="b-edge" placeholder="20" value="${b.edge??''}"></label>
   <label>Tipo presa<select class="b-grip">${['Half crimp','Semiarcuato','Open hand','Full crimp','Pinza','Svaso','Monodito/bidito'].map(g=>`<option${g===b.grip?' selected':''}>${g}</option>`).join('')}</select></label>
   <label>Carico ± (kg)<input type="number" step="0.5" class="b-load" placeholder="+10 o −5" value="${b.load??''}"></label><label>Serie × rip<input class="b-sr" placeholder="6×1" value="${esc(b.sr)}"></label></div>`;
- else if(b.kind==='corpo')h+=`<div class="mut" style="display:grid;grid-template-columns:2.2fr .8fr .9fr 1fr auto;gap:6px"><span>Esercizio</span><span>Serie</span><span>Rip/sec</span><span>kg ±</span><span></span></div><div class="exs"></div><div class="mut" style="margin-top:4px">Aggiungi veloce:</div><div class="btns" style="margin-top:4px">${QUICK.map(q=>`<button class="btn sec sm" type="button" data-q="${q}">${q}</button>`).join('')}<button class="btn sec sm" type="button" data-ex>+ Altro esercizio</button></div>`;
- else h+=`<div class="row"><label>N° salite<input type="number" min="0" class="b-count" value="${b.count??''}"></label><label>Grado max chiuso<select class="b-max">${gradeOpts()}</select></label>
-  <label>Focus<select class="b-focus">${['','Potenza','Forza','Resistenza','Continuità','Tecnica','Volume'].map(f=>`<option value="${f}"${f===b.focus?' selected':''}>${f||'—'}</option>`).join('')}</select></label></div>`;
+ else if(b.kind==='corpo')h+=`<div class="mut" style="display:grid;grid-template-columns:2.2fr .8fr .9fr 1fr auto;gap:6px"><span>Esercizio</span><span>Serie</span><span>Rip/sec</span><span>kg ±</span><span></span></div><div class="exs"></div><div class="mut" style="margin-top:4px">Aggiungi veloce:</div><div class="btns" style="margin-top:4px">${QUICK.map(q=>`<button class="btn sec sm" type="button" data-q="${q}">${q}${capTag(capOf(q))}</button>`).join('')}<button class="btn sec sm" type="button" data-ex>+ Altro esercizio</button></div>`;
+ else h+=`<div class="row"><label>N° ${b.kind==='corda'?'vie':'blocchi'}<input type="number" min="0" class="b-count" value="${b.count??''}"></label><label>Grado max chiuso<select class="b-max">${gradeOpts()}</select></label>${b.kind==='kilter'?`<label>Angolo (°)<input type="number" min="0" max="70" step="5" class="b-angle" placeholder="40" value="${b.angle??''}"></label>`:''}
+  <label>Focus<select class="b-focus">${['','Forza','Forza resistente','Resistenza','Potenza','Continuità','Tecnica','Volume'].map(f=>`<option value="${f}"${f===b.focus?' selected':''}>${f||'—'}</option>`).join('')}</select></label></div>`;
  d.innerHTML=h;d.querySelector('[data-rm]').onclick=()=>d.remove();
  if(b.kind==='corpo'){const box=d.querySelector('.exs');(b.ex&&b.ex.length?b.ex:[{}]).forEach(e=>exRow(box,e));d.querySelector('[data-ex]').onclick=()=>exRow(box);d.querySelectorAll('[data-q]').forEach(q=>q.onclick=()=>{const r=[...box.querySelectorAll('.exr')].find(r=>!r.querySelector('.en').value);if(r)r.querySelector('.en').value=q.dataset.q;else exRow(box,{name:q.dataset.q})})}
  if(d.querySelector('.b-max'))d.querySelector('.b-max').value=b.max||'';
@@ -332,21 +436,23 @@ document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addBlock({kind:
 function readBlocks(){return [...$('lBlocks').querySelectorAll('.block')].map(d=>{const k=d.dataset.kind,q=c=>d.querySelector(c)?.value??'';
  if(k==='trave')return {kind:k,proto:q('.b-proto').trim(),edge:num(q('.b-edge')),grip:q('.b-grip'),load:num(q('.b-load')),sr:q('.b-sr').trim()};
  if(k==='corpo')return {kind:k,ex:[...d.querySelectorAll('.exr')].map(r=>({name:r.querySelector('.en').value.trim(),sets:num(r.querySelector('.es').value),reps:r.querySelector('.ep').value.trim(),load:num(r.querySelector('.el').value)})).filter(e=>e.name)};
- return {kind:k,count:num(q('.b-count')),max:q('.b-max'),focus:q('.b-focus')}})}
+ const o={kind:k,count:num(q('.b-count')),max:q('.b-max'),focus:q('.b-focus')};if(k==='kilter')o.angle=num(q('.b-angle'));return o})}
 function resetLog(empty){$('lId').value='';['lDur','lRpe','lNotes'].forEach(i=>$(i).value='');$('lDate').value=today();$('lBw').value=db.profile.bw||'';$('lBlocks').innerHTML='';$('lTitle').textContent='Nuovo allenamento';
  if(!empty)addBlock({kind:'trave'});blocksDirty=false}
 $('lReset').onclick=()=>resetLog();
 $('lSave').onclick=()=>{const s={id:$('lId').value||uid(),date:$('lDate').value,dur:num($('lDur').value),rpe:num($('lRpe').value),bw:num($('lBw').value),notes:$('lNotes').value,blocks:readBlocks()};
  if(!s.date)return note('Inserisci la data');if(!s.blocks.length)return note('Aggiungi almeno una parte (trave, corpo libero, boulder…)');
  if(s.bw&&!db.profile.bw){db.profile.bw=s.bw;rPut('x',{id:'profile',...db.profile,mod:Date.now()})}
- const i=db.sessions.findIndex(x=>x.id===s.id);s.mod=Date.now();if(i>=0)db.sessions[i]=s;else db.sessions.push(s);save();rPut('s',s);resetLog();renderLog()};
+ const i=db.sessions.findIndex(x=>x.id===s.id);s.mod=Date.now();if(i>=0)db.sessions[i]=s;else db.sessions.push(s);save();rPut('s',s);resetLog();renderLog();renderPlan()};
+function blockCaps(b){if(b.kind==='trave')return [capOf(b.proto)||'forza'];if(b.kind==='corpo')return (b.ex||[]).map(e=>capOf(e.name)).filter(Boolean);
+ const f={Potenza:'potenza',Forza:'forza',Resistenza:'resistenza','Continuità':'resistenza','Forza resistente':'forzares'}[b.focus];if(f)return [f];return [{boulder:'potenza',kilter:'potenza',corda:'resistenza',circuito:'forzares'}[b.kind]].filter(Boolean)}
 function blockText(b){if(b.kind==='trave')return [b.proto,b.edge&&b.edge+'mm',b.grip,b.load!=null&&(b.load>0?'+':'')+b.load+'kg',b.sr].filter(Boolean).join(' · ');
  if(b.kind==='corpo')return (b.ex||[]).map(e=>[e.name,e.sets&&e.reps?e.sets+'×'+e.reps:e.sets?e.sets+' serie':e.reps,e.load!=null&&(e.load>0?'+':'')+e.load+'kg'].filter(Boolean).join(' ')).join(' · ');
- return [b.count&&b.count+' salite',b.max&&'max '+gName(b.max),b.focus].filter(Boolean).join(' · ')}
+ return [b.count&&b.count+(b.kind==='corda'?' vie':' blocchi'),b.max&&'max '+gName(b.max),b.angle&&b.angle+'°',b.focus].filter(Boolean).join(' · ')}
 function renderLog(){const f=$('lFilter').value,has=(s,k)=>s.blocks.some(b=>b.kind===k);
  const L=db.sessions.filter(s=>!f||(f==='secco'?has(s,'trave')||has(s,'corpo'):has(s,f))).sort((a,b)=>b.date.localeCompare(a.date));
  $('lList').innerHTML=L.length?L.map(s=>`<div class="item"><div><b>${fmtDate(s.date)}</b> <span class="mut">${s.dur?s.dur+' min':''}${s.rpe?' · RPE '+s.rpe:''}</span>
-  ${s.blocks.map(b=>`<div style="margin-top:3px"><span class="tag ${b.kind}">${KN[b.kind]}</span><span class="mut">${esc(blockText(b))}</span></div>`).join('')}
+  ${s.blocks.map(b=>`<div style="margin-top:3px"><span class="tag ${b.kind}">${KN[b.kind]}</span><span class="mut">${esc(blockText(b))}</span>${[...new Set(blockCaps(b))].map(capTag).join('')}</div>`).join('')}
   ${s.notes?`<div class="mut">${esc(s.notes)}</div>`:''}</div>
   <div class="btns" style="margin:0;flex-wrap:nowrap;align-self:flex-start"><button class="btn sec sm" data-edit="${s.id}">✎</button><button class="btn sec sm" data-del="${s.id}">🗑</button></div></div>`).join(''):'<div class="mut">Nessun allenamento registrato.</div>'}
 $('lFilter').onchange=renderLog;
@@ -453,10 +559,14 @@ function renderForm(){const acts=allActs(),last28=acts.filter(a=>daysAgo(a.date)
  const routes90=db.outings.filter(o=>daysAgo(o.date)<90).flatMap(o=>o.routes);
  const rp=bestGrade(routes90,['rp','fl','os']),os=bestGrade(routes90,['os','fl']);
  const acute=sum(acts,0,7),chronic=sum(acts,0,28)/4,acwr=chronic?acute/chronic:null;const lt=lastTest();
- $('fKpi').innerHTML=[['Sedute + uscite',new Set(last28.map(a=>a.sid)).size],['Trave',by('trave')],['Corpo libero',by('corpo')],['Boulder',by('boulder')],['Corda',by('corda')],['Circuiti',by('circuito')],['Falesia',by('falesia')],
+ $('fKpi').innerHTML=[['Sedute + uscite',new Set(last28.map(a=>a.sid)).size],['Trave',by('trave')],['Corpo libero',by('corpo')],['Boulder',by('boulder')],['Corda',by('corda')],['Circuiti',by('circuito')],['Kilterboard',by('kilter')],['Falesia',by('falesia')],
   ['Max lavorato 90gg',rp>=0?FR[rp]:'–'],['Max a vista/flash 90gg',os>=0?FR[os]:'–'],['Carico 7gg / media',acwr?acwr.toFixed(2):'–'],['Ultimo test',lt?shortDate(lt.date):'–']].map(([k,v])=>`<div><span class="mut">${k}</span><b>${v}</b></div>`).join('');
- drawLoad(acts);drawHang();renderSug({acts,last28,by,rp,os,acwr,routes90})}
-const COL={trave:'#e8a33d',corpo:'#f08a5d',circuito:'#5aa9e6',boulder:'#d77bc0',corda:'#5cc28a',falesia:'#d8cb5a'};
+ const caps=capCounts();renderCapBars(caps);drawLoad(acts);drawHang();renderSug({acts,last28,by,rp,os,acwr,routes90,caps})}
+const COL={trave:'#e8a33d',corpo:'#f08a5d',circuito:'#5aa9e6',boulder:'#d77bc0',kilter:'#e0cf4a',corda:'#5cc28a',falesia:'#a89a5a'};
+const CAPCOL={forza:'#e86a4a',forzares:'#e8a33d',resistenza:'#5aa9e6',potenza:'#b57be8'};
+function capCounts(){const c={forza:0,forzares:0,resistenza:0,potenza:0};db.sessions.filter(s=>daysAgo(s.date)<28).forEach(s=>s.blocks.forEach(b=>blockCaps(b).forEach(k=>c[k]=(c[k]||0)+1)));
+ db.outings.filter(o=>daysAgo(o.date)<28).forEach(()=>c.resistenza++);return c}
+function renderCapBars(c){const mx=Math.max(1,...Object.values(c));$('fCaps').innerHTML=Object.keys(CAPS).map(k=>`<div class="r"><span>${CAPS[k]}</span><div class="t"><i style="width:${100*c[k]/mx}%;background:${CAPCOL[k]}"></i></div><b>${c[k]}</b></div>`).join('')}
 $('fLegend').innerHTML='Carico = durata × RPE, ultime 12 settimane. '+Object.keys(COL).map(k=>`<span style="color:${COL[k]}">■</span> ${KN[k]}`).join(' &nbsp;');
 function setupCanvas(cv){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,W=r.width||700;cv.width=W*dpr;cv.height=180*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);c.font='11px system-ui';return [c,W,180]}
 function drawLoad(acts){const [c,W,H]=setupCanvas($('fLoad'));const N=12,bw=(W-30)/N;let max=1;const weeks=[];
@@ -468,7 +578,7 @@ function drawHang(){const [c,W,H]=setupCanvas($('fHang'));const pts=hangPts().sl
  c.strokeStyle='#e8a33d';c.lineWidth=2;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(x(i),y(p.v)):c.moveTo(x(i),y(p.v)));c.stroke();
  pts.forEach((p,i)=>{c.fillStyle='#e8a33d';c.beginPath();c.arc(x(i),y(p.v),3,0,7);c.fill()});
  c.fillStyle='#9fb0a5';c.fillText(mx.toFixed(2),2,14);c.fillText(mn.toFixed(2),2,H-20);c.fillText(pts[0].d,30,H-4);c.fillText(pts.at(-1).d,W-80,H-4)}
-function renderSug({acts,last28,by,rp,os,acwr,routes90}){const S=[];const add=(lvl,t,d)=>S.push(`<div class="sug ${lvl}"><b>${esc(t)}</b><div class="mut">${esc(d)}</div></div>`);
+function renderSug({acts,last28,by,rp,os,acwr,routes90,caps}){const S=[];const add=(lvl,t,d)=>S.push(`<div class="sug ${lvl}"><b>${esc(t)}</b><div class="mut">${esc(d)}</div></div>`);
  const nS=new Set(last28.map(a=>a.sid)).size;
  if(acts.length<4)add('','Pochi dati','Registra almeno 2–3 settimane di allenamenti e qualche uscita: i suggerimenti diventano più affidabili.');
  if(acwr&&acwr>1.5)add('hi','Carico in forte aumento',`Quest'ultima settimana hai caricato ${acwr.toFixed(1)} volte la tua media del mese. È il momento in cui dita e pulegge si fanno male: valuta un paio di giorni leggeri.`);
@@ -481,7 +591,8 @@ function renderSug({acts,last28,by,rp,os,acwr,routes90}){const S=[];const add=(l
   if(rec<=old+0.01)add('','Trave in stallo','Il carico sulla trave non cresce nelle ultime sedute. Prova a cambiare stimolo (presa più piccola, protocollo diverso) o a recuperare di più tra le sedute.');
   else add('ok','Forza dita in crescita',`Rapporto carico/peso passato da ${old.toFixed(2)} a ${rec.toFixed(2)}.`)}
  if(nS>=4&&by('corda')+by('circuito')+by('falesia')<=1)add('','Resistenza','Poche sedute di corda o circuiti nell\'ultimo mese: se in falesia ti "ghisi" prima di cadere per difficoltà, inserisci circuiti o 4×4.');
- if(nS>=4&&by('boulder')===0)add('','Potenza / movimento','Nessun boulder nell\'ultimo mese: sedute brevi e intense aiutano su passaggi duri e sezioni chiave.');
+ if(nS>=4&&by('boulder')+by('kilter')===0)add('','Potenza / movimento','Nessun boulder o Kilterboard nell\'ultimo mese: sedute brevi e intense aiutano su passaggi duri e sezioni chiave.');
+ if(nS>=6){const miss=Object.keys(CAPS).filter(k=>!caps[k]);if(miss.length)add('','Capacità trascurate',`Nell'ultimo mese non hai lavorato: ${miss.map(k=>CAPS[k].toLowerCase()).join(', ')}. Trovi esercizi adatti nella Libreria esercizi del Timer.`)}
  if(rp>=0&&os>=0&&rp-os>=6)add('','Lettura e a vista',`Tra il massimo lavorato (${FR[rp]}) e quello a vista/flash (${FR[os]}) c'è un divario ampio: fai più vie a vista 2–3 gradi sotto il limite, curando lettura e riposi.`);
  const wk=routes90.filter(r=>r.style==='wk').length,tot=routes90.length;
  if(tot>=8&&wk/tot>0.4)add('','Tante vie non chiuse','Molte vie restano lavorate: valuta se è un limite di forza (singoli passi) o di resistenza (cadute verso la fine) e annotalo nelle note.');
@@ -507,7 +618,7 @@ const LISTS=['sessions','outings','presets','tests','testDefs'];
 function merge(inc){inc=fix(inc);const del=new Map();[...db.deleted,...(inc.deleted||[])].forEach(d=>del.set(d.id,Math.max(del.get(d.id)||0,d.t)));
  const mm=(a,b)=>{const m=new Map();[...a,...(b||[])].forEach(x=>{const o=m.get(x.id);if(!o||(x.mod||0)>(o.mod||0))m.set(x.id,x)});return [...m.values()].filter(x=>!del.has(x.id)||(x.mod||0)>del.get(x.id))};
  LISTS.forEach(k=>db[k]=mm(db[k],inc[k]));db.deleted=[...del].map(([id,t])=>({id,t}));
- if(inc.profile&&(inc.updated||0)>(db.updated||0))db.profile=inc.profile}
+ if((inc.updated||0)>(db.updated||0)){if(inc.profile)db.profile=inc.profile;if(inc.plan)db.plan=inc.plan}}
 function blob(){return new Blob([JSON.stringify(db,null,1)],{type:'application/json'})}
 const inFrame=window.self!==window.top;
 $('dExport').onclick=async()=>{const fn='climblog-'+today()+'.json';if(DL){try{await DL.save({filename:fn,data:JSON.stringify(db,null,1)});msg('File esportato.')}catch(e){msg('Esportazione annullata.')}return}
@@ -533,26 +644,129 @@ async function syncFolder(ask){if(inFrame||!window.showDirectoryPicker)return;if
 let syncT;function autoSync(){clearTimeout(syncT);syncT=setTimeout(()=>syncFolder(false),1500)}
 $('pSave').onclick=()=>{db.profile.bw=num($('pBw').value);db.profile.goal=$('pGoal').value;save();rPut('x',{id:'profile',...db.profile,mod:Date.now()});msg('Profilo salvato')};
 
+
+// ---------- Training plan (4-6 weeks) ----------
+// Rules taken from the literature (see PLANREFS):
+// - finger strength work twice a week, at least 48 h apart (López-Rivera 2019; Saeterbakken 2024; Luca's own program)
+// - one main capacity per block of ~5 weeks (block periodization, Saeterbakken 2024)
+// - sets progress 3-4-5-5 across the loading weeks (López-Rivera 2019)
+// - last week is a deload: ~50% volume, ~10% lower intensity, then retest (Bell 2025)
+// - first week is an adaptation week at lower load (Hermans 2022)
+// - campus board only for advanced climbers (Saeterbakken 2024)
+const PLANREFS=[['Saeterbakken et al. 2024, Sports Med Open','https://pmc.ncbi.nlm.nih.gov/articles/PMC10798940/'],['López-Rivera & González-Badillo 2019','https://pmc.ncbi.nlm.nih.gov/articles/PMC6458579/'],['Bell et al. 2025, Strength Cond J (scarico)','https://doras.dcu.ie/31501/1/a_practical_approach_to_deloading__recommendations.203%282%29.pdf'],['Hermans et al. 2022, Front Sports Act Living','https://pmc.ncbi.nlm.nih.gov/articles/PMC9092147/'],['Devise et al. 2022','https://pmc.ncbi.nlm.nih.gov/articles/PMC9039162/']];
+const EQ={sbarra:'Sbarra',pinch:'Pinch block',kilter:'Kilterboard',campus:'Campus board',muro:'Palestra / muro'};
+let plEq={sbarra:1,pinch:1,kilter:1,campus:0,muro:1};
+function renderEq(){$('plEq').innerHTML=Object.keys(EQ).map(k=>`<button class="chip${plEq[k]?' on':''}" data-eq="${k}">${EQ[k]}</button>`).join('')}
+$('plEq').onclick=e=>{const b=e.target.closest('[data-eq]');if(b){plEq[b.dataset.eq]=plEq[b.dataset.eq]?0:1;renderEq()}};
+// day offsets from the plan start, per number of sessions: spaced so that the two finger-strength days are ≥48 h apart
+const DAYS={2:[0,3],3:[0,2,5],4:[0,1,3,5],5:[0,1,3,4,6]};
+const DOW=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
+const PATTERN={forza:{2:'FS',3:'FSF',4:'FSCF',5:'FSCFP'},forzares:{2:'FX',3:'FXR',4:'FSXR',5:'FXSCR'},resistenza:{2:'XR',3:'RFX',4:'RFXR',5:'RFSXR'},potenza:{2:'FP',3:'FPS',4:'FPSC',5:'FPSCP'},equilibrato:{2:'FX',3:'FSX',4:'FSXR',5:'FSXRP'}};
+const findP=n=>BUILTIN.find(p=>p.name===n);
+function testInfo(){const T=sortedTests(),bw=db.profile.bw||T.at(-1)?.bw||null,lw=id=>T.filter(x=>x.results[id]!=null).at(-1);
+ const d=lw('dita18_5')||lw('dita20_7'),dk=d&&(d.results.dita18_5!=null?'dita18_5':'dita20_7'),tr=lw('traz3rm'),fr=lw('fres_dita24'),pdx=lw('pinza_dx'),psx=lw('pinza_sx');
+ const o={bw};if(d&&d.bw){o.ditaTot=d.bw+d.results[dk];o.ditaEdge=dk==='dita18_5'?18:20;o.ditaC=o.ditaTot/d.bw}
+ if(tr&&tr.bw){o.trazTot=tr.bw+tr.results.traz3rm;o.trazC=o.trazTot/tr.bw}
+ if(fr)o.fres=fr.results.fres_dita24;if(pdx||psx)o.pinch=Math.min(pdx?.results.pinza_dx??99,psx?.results.pinza_sx??99);
+ if(o.ditaC&&o.trazC)o.weak=o.ditaC<o.trazC-0.05?'dita':o.trazC<o.ditaC-0.05?'traz':'';o.last=T.at(-1)?.date;return o}
+const zav=(tot,pct,bw)=>{const z=tot*pct-bw;return (z>=0?'+':'')+(Math.round(z*2)/2).toFixed(1)+' kg'};
+// one session: list of items {t: text, ex: library preset name (optional), cap}
+function buildSession(type,cfg,w,nW,ti){const load=w<nW-1,first=w===0,deload=!load;const step=[3,4,5,5,5][Math.min(w,4)],sets=deload?2:first?3:step;
+ const pct=deload?0.75:first?0.8:0.85+0.05*Math.min(w-1,1)/1;const bw=ti.bw;const items=[];const long=cfg.min>=75,short=cfg.min<60;
+ const add=(t,ex,cap)=>items.push({t,ex,cap:cap||findP(ex)?.cap||capOf(ex||t)});
+ const climb=(t)=>{if(!short)add(t)};
+ const warm='Riscaldamento: 10-15\' di arrampicata facile e qualche sospensione progressiva';
+ if(type==='F'){add(warm,'Riscaldamento trave');
+  const tl=ti.ditaTot&&bw?` — zavorra ${zav(ti.ditaTot,pct,bw)} (${Math.round(pct*100)}% del test su ${ti.ditaEdge} mm)`:` — carico che ti fa tenere ~13"`;
+  add(`Max hangs: ${sets+3>6?6:sets+2} × 10"${tl}`,'Max hangs 10"','forza');
+  if(cfg.eq.pinch&&!short)add(`Pinch block: ${sets} per mano × 10"${ti.pinch?` — ${(Math.round(ti.pinch*pct*2)/2).toFixed(1)} kg`:''}`,'Pinch block · 10" per mano','forza');
+  if(long)add('Abrahangs a fine seduta (facoltativo, carico leggero)','Abrahangs (bassa intensità)','forza');
+  climb(cfg.disc==='boulder'?(cfg.eq.kilter?'Kilterboard: 4-5 blocchi duri, max 3 tentativi':'Boulder: 4-5 blocchi duri, max 3 tentativi'):'Vie: 3-4 tiri vicino al limite o su sezioni dure');
+  return {title:'Forza dita',cap:'forza',items}}
+ if(type==='S'){add('Riscaldamento: mobilità spalle e 2 serie di trazioni facili');
+  if(cfg.eq.sbarra){add(`Bloccaggi isometrici a 3 angoli: ${sets} giri`,'Bloccaggi isometrici a 3 angoli','forza');
+   const tl=ti.trazTot&&bw?` — zavorra ${zav(ti.trazTot,pct+0.05,bw)} (dal test 3RM)`:' — zavorra che ti lascia 1-2 ripetizioni di riserva';
+   add(`Trazioni: ${sets+1} × 3${tl}, recupero 4-5'`,'Trazioni forza max (rec 5\')','forza')}
+  else add(`Bloccaggi e trazioni su prese buone della trave: ${sets} serie`,'','forza');
+  add('Core: 30"/30" × 8 (hollow body, L-sit, plank)','Core: 30" on / 30" off × 8','forza');
+  if(long)add('Antagonisti: push-up e dip 3 × 10, rotatori spalla','', 'resistenza');
+  return {title:'Forza a secco (sbarra e corpo libero)',cap:'forza',items}}
+ if(type==='X'){add(warm,'Riscaldamento trave');
+  const edge=ti.fres!=null?(ti.fres<25?'tacca 24-29 mm':ti.fres<40?'tacca 20-24 mm':'tacca 18-20 mm'):'tacca che ti permette ~30" totali';
+  add(`IntHangs 10"/5" × ${w>=Math.ceil((nW-1)/2)?5:4}: ${deload?2:Math.min(sets,5)} serie, ${edge}`,w>=Math.ceil((nW-1)/2)?'IntHangs · 10"/5" × 5, 1\' rec':'IntHangs · 10"/5" × 4, 1\' rec','forzares');
+  climb(cfg.eq.kilter&&cfg.disc==='boulder'?`Kilterboard 4×4: ${deload?2:4} giri`:`4×4 su boulder o vie corte: ${deload?2:4} giri`);
+  return {title:'Forza resistente',cap:'forzares',items}}
+ if(type==='R'){add('Riscaldamento: 10\' di arrampicata facilissima');
+  if(cfg.disc==='corda'||!cfg.eq.kilter)add(deload?'ARC: 2 × 10\' continui':'ARC: 2 × 20\' continui, leggera ghisa ma mai a cedere','ARC 20\' continui','resistenza');
+  else add(`Intervalli 1'/1' × 10: ${deload?1:2} serie`,'Intervalli 1\'/1\' × 10','resistenza');
+  if(!short)add(`Trave intermittenti 60% 10"/6" × ${deload?12:24}: ${deload?1:2} serie`,'Intermittenti 60% · 10"/6" × 24','resistenza');
+  return {title:'Resistenza',cap:'resistenza',items}}
+ if(type==='P'){add(warm,'Riscaldamento trave');
+  add(cfg.eq.kilter?`Kilterboard: ${deload?3:5} blocchi al limite, max 3 tentativi, rec 3-4'`:`Boulder al limite: ${deload?3:5} blocchi, max 3 tentativi, rec 3-4'`,'Kilterboard · boulder al limite','potenza');
+  if(cfg.eq.campus&&cfg.level==='avanz'&&!deload)add('Campus board: 4 esercizi × 4 serie, massima velocità','Campus board','potenza');
+  else if(cfg.eq.sbarra)add(`Trazioni esplosive: ${deload?3:5} × 3-5`,'Trazioni esplosive','potenza');
+  return {title:'Potenza',cap:'potenza',items}}
+ add(cfg.disc==='boulder'?'Boulder in palestra: volume su blocchi medi, cura la tecnica':'Falesia o corda: vie sotto il limite, a vista dove puoi','', 'resistenza');
+ if(long)add('Defaticamento: mobilità e stretching');
+ return {title:cfg.disc==='boulder'?'Arrampicata (tecnica e volume)':'Arrampicata (falesia o corda)',cap:'resistenza',items}}
+function genPlan(cfg){const ti=testInfo(),nW=+cfg.weeks;let goal=cfg.goal;
+ if(goal==='equilibrato'&&ti.weak==='dita')goal='forza';
+ let pat=PATTERN[goal][cfg.days];if(ti.weak==='traz'&&!pat.includes('S'))pat=pat.replace(/C|R(?!.*R)/,'S');
+ const weeks=[];const mon=new Date(cfg.start+'T12:00');const wd=d=>DOW[(d.getDay()+6)%7];
+ for(let w=0;w<nW;w++){const ss=[...pat].map((t,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+w*7+DAYS[cfg.days][i]);const ses=buildSession(t,cfg,w,nW,ti);return {...ses,date:ld(d),dow:wd(d)}});
+  if(w===nW-1)ss.push({title:'Test di fine ciclo',cap:'',date:ld(new Date(mon.getTime()+(w*7+6)*864e5)),dow:wd(new Date(mon.getTime()+(w*7+6)*864e5)),items:[{t:'Rifai i test della pagina Test (dita, trazioni, Fres) dopo un giorno di riposo: serviranno a tarare il prossimo ciclo.'}],test:1});
+  weeks.push({n:w+1,kind:w===nW-1?'Scarico e test':w===0?'Adattamento':'Carico',sess:ss})}
+ return {weeks,ti,goal}}
+function planWhy(cfg,ti,goal){const g={forza:'forza',forzares:'forza resistente',resistenza:'resistenza',potenza:'potenza',equilibrato:'un po\' di tutto'}[goal];const L=[];
+ L.push(`Blocco di ${cfg.weeks} settimane centrato su ${g}: prima settimana di adattamento, poi le serie crescono (3-4-5), l'ultima è di scarico (~metà volume, carichi −10%) e si chiude con i test.`);
+ L.push('La forza delle dita è al massimo 2 volte a settimana, con almeno 48 ore tra le sedute.');
+ if(ti.ditaTot)L.push(`Carichi della trave calcolati dal tuo test (${ti.ditaEdge} mm: totale ${ti.ditaTot.toFixed(1)} kg) sul peso attuale ${ti.bw} kg.`);else L.push('Nessun test di forza dita: i carichi sono indicati a sensazione. Fai un test per avere i kg esatti.');
+ if(ti.weak==='dita')L.push(`Dai test le dita sono il punto debole (coeff. ${ti.ditaC.toFixed(2)} contro trazioni ${ti.trazC.toFixed(2)}): il piano dà priorità alla trave.`);
+ if(ti.weak==='traz')L.push(`Dai test la trazione è il punto debole (coeff. ${ti.trazC.toFixed(2)} contro dita ${ti.ditaC.toFixed(2)}): c'è sempre una seduta di forza alla sbarra.`);
+ if(ti.last&&daysAgo(ti.last)>90)L.push(`L'ultimo test è del ${shortDate(ti.last)}: rifallo nella prima settimana per tarare meglio i carichi.`);
+ return L}
+function sessDone(date){return db.sessions.some(s=>s.date===date)||db.outings.some(o=>o.date===date)}
+function exBtn(it){if(!it.ex)return '';const i=allPresets().findIndex(p=>p.name===it.ex);return i>=0?` <button class="btn sec sm" data-timer="${i}">⏱ Timer</button>`:''}
+function sessHTML(s,isToday){return `<div class="sess${isToday?' today':''}"><h4>${s.dow} ${shortDate(s.date)} · ${esc(s.title)} ${capTag(s.cap)} ${sessDone(s.date)?'<span class="done">✓ fatto</span>':''}</h4>
+ <ul>${s.items.map(it=>`<li>${esc(it.t)}${exBtn(it)}</li>`).join('')}</ul></div>`}
+function renderPlan(){const P=db.plan;const tc=$('todayCard');
+ if(!P){$('planView').innerHTML='<div class="mut">Nessun piano attivo. Crea un ciclo di 4-6 settimane: lo costruisco in base a cosa vuoi allenare, al tempo che hai e ai tuoi test.</div>';$('planSetup').open=true;tc.classList.add('hide');return}
+ const {weeks,ti,goal}=genPlan(P.cfg),td=today();const cur=weeks.findIndex(w=>w.sess.some(s=>s.date>=td))
+ ;const endD=weeks.at(-1).sess.at(-1).date;
+ $('planView').innerHTML=`<div class="mut">Dal ${shortDate(weeks[0].sess[0].date)} al ${shortDate(endD)} · ${P.cfg.days} sedute a settimana da ${P.cfg.min} min</div>
+ <div class="why">${planWhy(P.cfg,ti,goal).map(esc).join('<br>')}</div>`+
+  weeks.map((w,i)=>`<details class="week${i===cur?' cur':''}"${i===cur||(cur<0&&i===0)?' open':''}><summary><span>Settimana ${w.n} · ${w.kind}</span><span class="mut">${w.sess.filter(s=>sessDone(s.date)).length}/${w.sess.length}</span></summary>${w.sess.map(s=>sessHTML(s,s.date===td)).join('')}</details>`).join('')+
+  `<div class="refs">Basato su: ${PLANREFS.map(r=>`<a href="${r[1]}" target="_blank" rel="noopener">${r[0]}</a>`).join(' · ')}. Indicazioni generali, non sostituiscono un allenatore: ascolta dita e spalle.</div>`;
+ const t=weeks.flatMap(w=>w.sess).find(s=>s.date===td);
+ if(t){tc.innerHTML=`<h2 style="margin-bottom:4px">Oggi dal tuo piano</h2>`+sessHTML(t,false).replace('class="sess"','class="sess" style="border:0;padding:0"');tc.classList.remove('hide')}else tc.classList.add('hide')}
+function planToForm(){const c=db.plan?.cfg;if(!c){$('plStart').value=today();return}
+ ['Goal','Disc','Weeks','Days','Min','Level','Start'].forEach(k=>$('pl'+k).value=c[k.toLowerCase()]);plEq={...c.eq};renderEq()}
+$('plMake').onclick=async()=>{const cfg={goal:$('plGoal').value,disc:$('plDisc').value,weeks:+$('plWeeks').value,days:+$('plDays').value,min:+$('plMin').value,level:$('plLevel').value,start:$('plStart').value||today(),eq:{...plEq}};
+ if(db.plan&&!await ask('Sostituire il piano attuale con quello nuovo?',{ok:'Sostituisci'}))return;
+ db.plan={cfg,mod:Date.now()};save();rPut('x',{id:'plan',...db.plan});$('planSetup').open=false;renderPlan();$('planCard').scrollIntoView({behavior:'smooth'})};
+$('plClear').onclick=async()=>{if(!db.plan)return;if(!await ask('Eliminare il piano?',{ok:'Elimina'}))return;db.plan=null;save();rPut('x',{id:'plan',cfg:null,mod:Date.now()});renderPlan()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-timer]');if(!b)return;capFilter='';renderCaps();$('tPreset').innerHTML=presetOpts();$('tPreset').value=b.dataset.timer;applyPreset();go('timer')});
+
 // ---------- Cloud sync (only when opened as a Claude page) ----------
 // One private document per item under data/users/<id>: s_ sessions, o_ outings, p_ presets, t_ tests, d_ custom tests, x_profile.
 let RCOL=null,DL=null,rReady=false,rTimer;
 const KIND={s:'sessions',o:'outings',p:'presets',t:'tests',d:'testDefs'};
 async function rPut(k,item){if(!RCOL)return;try{await RCOL.doc(k+'_'+item.id).set(JSON.parse(JSON.stringify(item)))}catch(e){cloudMsg('Salvataggio online non riuscito: '+(e.code||e.message))}}
 async function rDel(k,id){if(!RCOL)return;try{await RCOL.doc(k+'_'+id).delete()}catch(e){}}
-async function rPushAll(){if(!RCOL||!rReady)return;for(const k in KIND)for(const it of db[KIND[k]])await rPut(k,it);await rPut('x',{id:'profile',...db.profile,mod:Date.now()})}
+async function rPushAll(){if(!RCOL||!rReady)return;for(const k in KIND)for(const it of db[KIND[k]])await rPut(k,it);await rPut('x',{id:'profile',...db.profile,mod:Date.now()});if(db.plan)await rPut('x',{id:'plan',...db.plan})}
 function cloudMsg(t){$('dCloud').textContent=t}
 function applyRemote(snap){const r={};Object.values(KIND).forEach(k=>r[k]=[]);let prof=null;
- snap.docs.forEach(d=>{const v=d.data(),k=d.id.slice(0,1);if(k==='x')prof=v;else if(KIND[k])r[KIND[k]].push(k==='s'?norm({...v}):{...v})});
+ let plan;snap.docs.forEach(d=>{const v=d.data(),k=d.id.slice(0,1);if(d.id==='x_plan')plan=v;else if(k==='x')prof=v;else if(KIND[k])r[KIND[k]].push(k==='s'?norm({...v}):{...v})});
  if(!rReady&&!snap.metadata.fromCache){rReady=true;clearTimeout(rTimer);
   // first confirmed read: upload what this device has that the cloud lacks (data entered offline or before the first sync)
   const last=+localStorage.getItem('climblog_rsync')||0,ids=new Set(snap.docs.map(d=>d.id)),up=[];
   for(const k in KIND)db[KIND[k]].forEach(it=>{if(!ids.has(k+'_'+it.id)&&(it.mod||1)>last){r[KIND[k]].push(it);up.push([k,it])}});
-  (async()=>{for(const [k,it] of up)await rPut(k,it);if(!prof&&(db.profile.bw||db.profile.goal))await rPut('x',{id:'profile',...db.profile,mod:Date.now()})})();
+  (async()=>{for(const [k,it] of up)await rPut(k,it);if(!prof&&(db.profile.bw||db.profile.goal))await rPut('x',{id:'profile',...db.profile,mod:Date.now()});if(plan===undefined&&db.plan)await rPut('x',{id:'plan',...db.plan})})();
   cloudMsg('☁️ Salvataggio online attivo: i dati sono privati e li ritrovi aprendo questa pagina da PC o telefono.')}
  else if(!rReady)return;
- Object.values(KIND).forEach(k=>db[k]=r[k]);if(prof){const {id,mod,...p}=prof;db.profile=Object.assign({bw:null,goal:''},p)}
+ Object.values(KIND).forEach(k=>db[k]=r[k]);if(prof){const {id,mod,...p}=prof;db.profile=Object.assign({bw:null,goal:''},p)}if(plan!==undefined){const {id,...p}=plan;db.plan=p.cfg?p:null}
  try{localStorage.setItem(KEY,JSON.stringify(db));localStorage.setItem('climblog_rsync',Date.now())}catch(e){}renderRemote()}
-function renderRemote(){renderLog();renderCrag();renderTests();const sel=$('tPreset').value;$('tPreset').innerHTML=presetOpts();$('tPreset').value=sel;
+function renderRemote(){renderPlan();renderLog();renderCrag();renderTests();const sel=$('tPreset').value;$('tPreset').innerHTML=presetOpts();$('tPreset').value=sel;
  if(document.activeElement!==$('pBw'))$('pBw').value=db.profile.bw||'';if(document.activeElement!==$('pGoal'))$('pGoal').value=db.profile.goal||'';
  // custom tests may have arrived: rebuild the test form only if it is empty
  if(!$('xId').value&&![...document.querySelectorAll('#xFields input')].some(i=>i.value))renderTestFields();
@@ -565,11 +779,11 @@ function renderRemote(){renderLog();renderCrag();renderTests();const sel=$('tPre
  RCOL.onSnapshot(applyRemote,e=>{clearTimeout(rTimer);RCOL=null;cloudMsg('Salvataggio online non disponibile: i dati restano su questo dispositivo.')})})();
 
 // ---------- Init ----------
-function renderAll(){renderPresets();renderLog();renderCrag();renderTests();$('pBw').value=db.profile.bw||'';$('pGoal').value=db.profile.goal||'';if($('s-form').classList.contains('on'))renderForm()}
-$('exNames').innerHTML=EXERCISES.map(e=>`<option value="${e}">`).join('');
+function renderAll(){renderPlan();renderPresets();renderLog();renderCrag();renderTests();$('pBw').value=db.profile.bw||'';$('pGoal').value=db.profile.goal||'';if($('s-form').classList.contains('on'))renderForm()}
+$('exNames').innerHTML=EXERCISES.map(e=>`<option value="${e}">`).join('');$('traveNames').innerHTML=BUILTIN.filter(p=>p.cat==='trave').map(p=>`<option value="${esc(p.name)}">`).join('');
 $('pGoal').innerHTML='<option value="">—</option>'+FR.map(g=>`<option>${g}</option>`).join('');
 try{$('tVoice').checked=localStorage.getItem('climblog_voice')==='1'}catch(e){}$('tVoice').onchange=e=>{try{localStorage.setItem('climblog_voice',e.target.checked?'1':'0')}catch(x){}};
-resetLog();resetTest();resetCrag();renderAll();syncFolder(false);
+renderEq();planToForm();resetLog();resetTest();resetCrag();renderAll();syncFolder(false);
 if(!inFrame&&'serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
