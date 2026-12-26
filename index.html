@@ -226,7 +226,7 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 <label>Livello<select id="plLevel"><option value="base">Base (fino a ~6b)</option><option value="inter" selected>Intermedio (6c–7b)</option><option value="avanz">Avanzato (7b+ e oltre)</option></select></label>
 <label>Inizio<input type="date" id="plStart"></label>
 </div>
-<div class="mut">Attrezzatura disponibile (la trave c'è sempre):</div>
+<div class="mut">Dove puoi allenarti e attrezzatura (la trave c'è sempre):</div>
 <div class="chips" id="plEq"></div>
 <div class="btns"><button class="btn" id="plMake">Crea piano</button><button class="btn sec" id="plClear">Elimina piano</button></div>
 </details>
@@ -654,8 +654,8 @@ $('pSave').onclick=()=>{db.profile.bw=num($('pBw').value);db.profile.goal=$('pGo
 // - first week is an adaptation week at lower load (Hermans 2022)
 // - campus board only for advanced climbers (Saeterbakken 2024)
 const PLANREFS=[['Saeterbakken et al. 2024, Sports Med Open','https://pmc.ncbi.nlm.nih.gov/articles/PMC10798940/'],['López-Rivera & González-Badillo 2019','https://pmc.ncbi.nlm.nih.gov/articles/PMC6458579/'],['Bell et al. 2025, Strength Cond J (scarico)','https://doras.dcu.ie/31501/1/a_practical_approach_to_deloading__recommendations.203%282%29.pdf'],['Hermans et al. 2022, Front Sports Act Living','https://pmc.ncbi.nlm.nih.gov/articles/PMC9092147/'],['Devise et al. 2022','https://pmc.ncbi.nlm.nih.gov/articles/PMC9039162/']];
-const EQ={sbarra:'Sbarra',pinch:'Pinch block',kilter:'Kilterboard',campus:'Campus board',muro:'Palestra / muro'};
-let plEq={sbarra:1,pinch:1,kilter:1,campus:0,muro:1};
+const EQ={muro:'Palestra (boulder/corda)',falesia:'Falesia',kilter:'Kilterboard',sbarra:'Sbarra',pinch:'Pinch block',campus:'Campus board'};
+let plEq={muro:1,falesia:1,kilter:1,sbarra:1,pinch:1,campus:0};
 function renderEq(){$('plEq').innerHTML=Object.keys(EQ).map(k=>`<button class="chip${plEq[k]?' on':''}" data-eq="${k}">${EQ[k]}</button>`).join('')}
 $('plEq').onclick=e=>{const b=e.target.closest('[data-eq]');if(b){plEq[b.dataset.eq]=plEq[b.dataset.eq]?0:1;renderEq()}};
 // day offsets from the plan start, per number of sessions: spaced so that the two finger-strength days are ≥48 h apart
@@ -670,48 +670,62 @@ function testInfo(){const T=sortedTests(),bw=db.profile.bw||T.at(-1)?.bw||null,l
  if(fr)o.fres=fr.results.fres_dita24;if(pdx||psx)o.pinch=Math.min(pdx?.results.pinza_dx??99,psx?.results.pinza_sx??99);
  if(o.ditaC&&o.trazC)o.weak=o.ditaC<o.trazC-0.05?'dita':o.trazC<o.ditaC-0.05?'traz':'';o.last=T.at(-1)?.date;return o}
 const zav=(tot,pct,bw)=>{const z=tot*pct-bw;return (z>=0?'+':'')+(Math.round(z*2)/2).toFixed(1)+' kg'};
+// What the chosen equipment allows. wall = indoor wall (boulder/rope), crag = outdoor, kilter = board.
+function venues(cfg){const e=cfg.eq||{};return {wall:!!e.muro,crag:e.falesia===undefined?true:!!e.falesia,kilter:!!e.kilter,bar:!!e.sbarra,pinch:!!e.pinch,campus:!!e.campus&&cfg.level==='avanz',climb:!!(e.muro||e.falesia||e.kilter)}}
 // one session: list of items {t: text, ex: library preset name (optional), cap}
 function buildSession(type,cfg,w,nW,ti){const load=w<nW-1,first=w===0,deload=!load;const step=[3,4,5,5,5][Math.min(w,4)],sets=deload?2:first?3:step;
- const pct=deload?0.75:first?0.8:0.85+0.05*Math.min(w-1,1)/1;const bw=ti.bw;const items=[];const long=cfg.min>=75,short=cfg.min<60;
+ const pct=deload?0.75:first?0.8:w===1?0.85:0.9;const bw=ti.bw;const items=[];const long=cfg.min>=75,short=cfg.min<60;const V=venues(cfg);
  const add=(t,ex,cap)=>items.push({t,ex,cap:cap||findP(ex)?.cap||capOf(ex||t)});
- const climb=(t)=>{if(!short)add(t)};
- const warm='Riscaldamento: 10-15\' di arrampicata facile e qualche sospensione progressiva';
+ const warm=V.climb?'Riscaldamento: 10-15\' di arrampicata facile e qualche sospensione progressiva':'Riscaldamento: mobilità di dita e spalle, poi sospensioni progressive su prese buone';
+ // hard climbing at the end of a session, only where there is somewhere to climb
+ const hardClimb=()=>{if(short)return;
+  if(cfg.disc==='boulder'||!(V.wall||V.crag)){if(V.kilter)add('Kilterboard: 4-5 blocchi duri, max 3 tentativi','Kilterboard · boulder al limite');else if(V.wall)add('Boulder in palestra: 4-5 blocchi duri, max 3 tentativi','','potenza')}
+  else add(V.wall?'Corda in palestra: 3-4 tiri vicino al limite o su sezioni dure':'Falesia: 3-4 tiri vicino al limite','','forzares')};
  if(type==='F'){add(warm,'Riscaldamento trave');
   const tl=ti.ditaTot&&bw?` — zavorra ${zav(ti.ditaTot,pct,bw)} (${Math.round(pct*100)}% del test su ${ti.ditaEdge} mm)`:` — carico che ti fa tenere ~13"`;
-  add(`Max hangs: ${sets+3>6?6:sets+2} × 10"${tl}`,'Max hangs 10"','forza');
-  if(cfg.eq.pinch&&!short)add(`Pinch block: ${sets} per mano × 10"${ti.pinch?` — ${(Math.round(ti.pinch*pct*2)/2).toFixed(1)} kg`:''}`,'Pinch block · 10" per mano','forza');
-  if(long)add('Abrahangs a fine seduta (facoltativo, carico leggero)','Abrahangs (bassa intensità)','forza');
-  climb(cfg.disc==='boulder'?(cfg.eq.kilter?'Kilterboard: 4-5 blocchi duri, max 3 tentativi':'Boulder: 4-5 blocchi duri, max 3 tentativi'):'Vie: 3-4 tiri vicino al limite o su sezioni dure');
-  return {title:'Forza dita',cap:'forza',items}}
- if(type==='S'){add('Riscaldamento: mobilità spalle e 2 serie di trazioni facili');
-  if(cfg.eq.sbarra){add(`Bloccaggi isometrici a 3 angoli: ${sets} giri`,'Bloccaggi isometrici a 3 angoli','forza');
-   const tl=ti.trazTot&&bw?` — zavorra ${zav(ti.trazTot,pct+0.05,bw)} (dal test 3RM)`:' — zavorra che ti lascia 1-2 ripetizioni di riserva';
-   add(`Trazioni: ${sets+1} × 3${tl}, recupero 4-5'`,'Trazioni forza max (rec 5\')','forza')}
-  else add(`Bloccaggi e trazioni su prese buone della trave: ${sets} serie`,'','forza');
+  add(`Max hangs: ${Math.min(6,sets+2)} × 10"${tl}`,'Max hangs 10"','forza');
+  if(V.pinch&&!short)add(`Pinch block: ${sets} per mano × 10"${ti.pinch?` — ${(Math.round(ti.pinch*pct*2)/2).toFixed(1)} kg`:''}`,'Pinch block · 10" per mano','forza');
+  if(long||!V.climb)add('Abrahangs a fine seduta (carico leggero)','Abrahangs (bassa intensità)','forza');
+  hardClimb();return {title:'Forza dita',cap:'forza',items}}
+ if(type==='S'){add(V.bar?'Riscaldamento: mobilità spalle e 2 serie di trazioni facili':'Riscaldamento: mobilità spalle e sospensioni facili alle prese buone della trave');
+  const tl=ti.trazTot&&bw?` — zavorra ${zav(ti.trazTot,pct+0.05,bw)} (dal test 3RM)`:' — zavorra che ti lascia 1-2 ripetizioni di riserva';
+  const where=V.bar?'':' (alle prese buone della trave)';
+  add(`Bloccaggi isometrici a 3 angoli${where}: ${sets} giri`,'Bloccaggi isometrici a 3 angoli','forza');
+  add(`Trazioni${where}: ${sets+1} × 3${tl}, recupero 4-5'`,'Trazioni forza max (rec 5\')','forza');
   add('Core: 30"/30" × 8 (hollow body, L-sit, plank)','Core: 30" on / 30" off × 8','forza');
-  if(long)add('Antagonisti: push-up e dip 3 × 10, rotatori spalla','', 'resistenza');
-  return {title:'Forza a secco (sbarra e corpo libero)',cap:'forza',items}}
+  if(long)add('Antagonisti: push-up e dip 3 × 10, rotatori spalla','','resistenza');
+  return {title:V.bar?'Forza a secco (sbarra e corpo libero)':'Forza a secco (trave e corpo libero)',cap:'forza',items}}
  if(type==='X'){add(warm,'Riscaldamento trave');
-  const edge=ti.fres!=null?(ti.fres<25?'tacca 24-29 mm':ti.fres<40?'tacca 20-24 mm':'tacca 18-20 mm'):'tacca che ti permette ~30" totali';
-  add(`IntHangs 10"/5" × ${w>=Math.ceil((nW-1)/2)?5:4}: ${deload?2:Math.min(sets,5)} serie, ${edge}`,w>=Math.ceil((nW-1)/2)?'IntHangs · 10"/5" × 5, 1\' rec':'IntHangs · 10"/5" × 4, 1\' rec','forzares');
-  climb(cfg.eq.kilter&&cfg.disc==='boulder'?`Kilterboard 4×4: ${deload?2:4} giri`:`4×4 su boulder o vie corte: ${deload?2:4} giri`);
+  const edge=ti.fres!=null?(ti.fres<25?'tacca 24-29 mm':ti.fres<40?'tacca 20-24 mm':'tacca 18-20 mm'):'tacca che ti permette ~30" totali';const five=w>=Math.ceil((nW-1)/2);
+  add(`IntHangs 10"/5" × ${five?5:4}: ${deload?2:Math.min(sets,5)} serie, ${edge}`,five?'IntHangs · 10"/5" × 5, 1\' rec':'IntHangs · 10"/5" × 4, 1\' rec','forzares');
+  if(!short){if(V.kilter&&(cfg.disc==='boulder'||!V.wall))add(`Kilterboard 4×4: ${deload?2:4} giri`,'Kilterboard · 4×4');
+   else if(V.wall)add(`4×4 su ${cfg.disc==='boulder'?'boulder':'vie corte'} in palestra: ${deload?2:4} giri`,'Circuito 4×4 (4\' on / 4\' off)');
+   else if(V.crag)add('Falesia: 2-3 vie lunghe al tuo livello lavorato, riposando poco tra un tiro e l\'altro','','forzares');
+   else if(V.pinch)add(`Pinch block intermittente 7"/3": ${deload?2:4} serie`,'Pinch block intermittente 7"/3"');
+   else add(`Repeaters 7"/3" sulla trave: ${deload?3:6} serie`,'Repeaters 7"/3" × 6')}
   return {title:'Forza resistente',cap:'forzares',items}}
- if(type==='R'){add('Riscaldamento: 10\' di arrampicata facilissima');
-  if(cfg.disc==='corda'||!cfg.eq.kilter)add(deload?'ARC: 2 × 10\' continui':'ARC: 2 × 20\' continui, leggera ghisa ma mai a cedere','ARC 20\' continui','resistenza');
-  else add(`Intervalli 1'/1' × 10: ${deload?1:2} serie`,'Intervalli 1\'/1\' × 10','resistenza');
-  if(!short)add(`Trave intermittenti 60% 10"/6" × ${deload?12:24}: ${deload?1:2} serie`,'Intermittenti 60% · 10"/6" × 24','resistenza');
+ if(type==='R'){add(V.climb?'Riscaldamento: 10\' di arrampicata facilissima':'Riscaldamento: mobilità e sospensioni leggere');
+  if(V.wall||V.crag){if(cfg.disc==='boulder'&&V.kilter)add(`Kilterboard, intervalli 1'/1' × 10: ${deload?1:2} serie`,'Intervalli 1\'/1\' × 10');
+   else add((V.wall?'ARC in palestra':'ARC in falesia (vie facili di fila)')+(deload?': 2 × 10\' continui':': 2 × 20\' continui, leggera ghisa ma mai a cedere'),'ARC 20\' continui')}
+  else if(V.kilter)add(`Kilterboard a 20-25°, intervalli 1'/1' × 10 su blocchi facili: ${deload?1:2} serie`,'Intervalli 1\'/1\' × 10');
+  add(`Trave intermittenti 60% 10"/6" × ${deload?12:24}: ${deload||(V.climb&&short)?1:2} serie`,'Intermittenti 60% · 10"/6" × 24','resistenza');
   return {title:'Resistenza',cap:'resistenza',items}}
  if(type==='P'){add(warm,'Riscaldamento trave');
-  add(cfg.eq.kilter?`Kilterboard: ${deload?3:5} blocchi al limite, max 3 tentativi, rec 3-4'`:`Boulder al limite: ${deload?3:5} blocchi, max 3 tentativi, rec 3-4'`,'Kilterboard · boulder al limite','potenza');
-  if(cfg.eq.campus&&cfg.level==='avanz'&&!deload)add('Campus board: 4 esercizi × 4 serie, massima velocità','Campus board','potenza');
-  else if(cfg.eq.sbarra)add(`Trazioni esplosive: ${deload?3:5} × 3-5`,'Trazioni esplosive','potenza');
+  if(V.kilter)add(`Kilterboard: ${deload?3:5} blocchi al limite, max 3 tentativi, rec 3-4'`,'Kilterboard · boulder al limite');
+  else if(V.wall)add(`Boulder al limite in palestra: ${deload?3:5} blocchi, max 3 tentativi, rec 3-4'`,'','potenza');
+  if(V.campus&&!deload)add('Campus board: 4 esercizi × 4 serie, massima velocità','Campus board');
+  if(V.bar)add(`Trazioni esplosive: ${deload?3:5} × 3-5`,'Trazioni esplosive');
+  if(!V.kilter&&!V.wall&&!V.bar&&!(V.campus&&!deload))add(`Sospensioni esplosive sulla trave: ${deload?3:6} × 3", raggiungi la forza massima nel minor tempo possibile, rec 2'`,'','potenza');
   return {title:'Potenza',cap:'potenza',items}}
- add(cfg.disc==='boulder'?'Boulder in palestra: volume su blocchi medi, cura la tecnica':'Falesia o corda: vie sotto il limite, a vista dove puoi','', 'resistenza');
+ // C: free climbing (only generated when there is somewhere to climb)
+ if(cfg.disc==='boulder'&&(V.wall||V.kilter))add(V.wall?'Boulder in palestra: volume su blocchi medi, cura la tecnica':'Kilterboard: tanti blocchi facili-medi, cura la tecnica','','resistenza');
+ else add(V.crag?(V.wall?'Falesia o corda in palestra: vie sotto il limite, a vista dove puoi':'Falesia: vie sotto il limite, a vista dove puoi'):V.wall?'Corda in palestra: vie sotto il limite, cura la tecnica':'Kilterboard: tanti blocchi facili-medi, cura la tecnica','','resistenza');
  if(long)add('Defaticamento: mobilità e stretching');
- return {title:cfg.disc==='boulder'?'Arrampicata (tecnica e volume)':'Arrampicata (falesia o corda)',cap:'resistenza',items}}
+ return {title:'Arrampicata (tecnica e volume)',cap:'resistenza',items}}
 function genPlan(cfg){const ti=testInfo(),nW=+cfg.weeks;let goal=cfg.goal;
  if(goal==='equilibrato'&&ti.weak==='dita')goal='forza';
  let pat=PATTERN[goal][cfg.days];if(ti.weak==='traz'&&!pat.includes('S'))pat=pat.replace(/C|R(?!.*R)/,'S');
+ const V=venues(cfg);if(!V.climb)pat=pat.replace(/C/g,'S');
  const weeks=[];const mon=new Date(cfg.start+'T12:00');const wd=d=>DOW[(d.getDay()+6)%7];
  for(let w=0;w<nW;w++){const ss=[...pat].map((t,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+w*7+DAYS[cfg.days][i]);const ses=buildSession(t,cfg,w,nW,ti);return {...ses,date:ld(d),dow:wd(d)}});
   if(w===nW-1)ss.push({title:'Test di fine ciclo',cap:'',date:ld(new Date(mon.getTime()+(w*7+6)*864e5)),dow:wd(new Date(mon.getTime()+(w*7+6)*864e5)),items:[{t:'Rifai i test della pagina Test (dita, trazioni, Fres) dopo un giorno di riposo: serviranno a tarare il prossimo ciclo.'}],test:1});
@@ -739,9 +753,9 @@ function renderPlan(){const P=db.plan;const tc=$('todayCard');
   `<div class="refs">Basato su: ${PLANREFS.map(r=>`<a href="${r[1]}" target="_blank" rel="noopener">${r[0]}</a>`).join(' · ')}. Indicazioni generali, non sostituiscono un allenatore: ascolta dita e spalle.</div>`;
  const t=weeks.flatMap(w=>w.sess).find(s=>s.date===td);
  if(t){tc.innerHTML=`<h2 style="margin-bottom:4px">Oggi dal tuo piano</h2>`+sessHTML(t,false).replace('class="sess"','class="sess" style="border:0;padding:0"');tc.classList.remove('hide')}else tc.classList.add('hide')}
-function planToForm(){const c=db.plan?.cfg;if(!c){$('plStart').value=today();return}
+function planToForm(){const c=db.plan?.cfg;if(!c){$('plStart').value=today();return}if(c.eq&&c.eq.falesia===undefined)c.eq.falesia=1;
  ['Goal','Disc','Weeks','Days','Min','Level','Start'].forEach(k=>$('pl'+k).value=c[k.toLowerCase()]);plEq={...c.eq};renderEq()}
-$('plMake').onclick=async()=>{const cfg={goal:$('plGoal').value,disc:$('plDisc').value,weeks:+$('plWeeks').value,days:+$('plDays').value,min:+$('plMin').value,level:$('plLevel').value,start:$('plStart').value||today(),eq:{...plEq}};
+$('plMake').onclick=async()=>{if(!plEq.muro&&!plEq.falesia&&!plEq.kilter&&!await ask('Non hai scelto né palestra, né falesia, né Kilterboard: il piano avrà solo lavoro a secco (trave, sbarra, pinze, corpo libero). Va bene?',{ok:'Sì, crea'}))return;const cfg={goal:$('plGoal').value,disc:$('plDisc').value,weeks:+$('plWeeks').value,days:+$('plDays').value,min:+$('plMin').value,level:$('plLevel').value,start:$('plStart').value||today(),eq:{...plEq}};
  if(db.plan&&!await ask('Sostituire il piano attuale con quello nuovo?',{ok:'Sostituisci'}))return;
  db.plan={cfg,mod:Date.now()};save();rPut('x',{id:'plan',...db.plan});$('planSetup').open=false;renderPlan();$('planCard').scrollIntoView({behavior:'smooth'})};
 $('plClear').onclick=async()=>{if(!db.plan)return;if(!await ask('Eliminare il piano?',{ok:'Elimina'}))return;db.plan=null;save();rPut('x',{id:'plan',cfg:null,mod:Date.now()});renderPlan()};
