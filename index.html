@@ -185,8 +185,8 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 </div>
 <div class="card"><h2>Andamento dei test</h2>
 <label>Mostra<select id="xChartSel"></select></label>
-<canvas id="xChart" style="height:240px"></canvas>
-<div class="mut" id="xChartNote"></div><div class="mut" id="xChartLegend" style="margin-top:4px"></div></div>
+<canvas id="xChart" style="height:260px"></canvas>
+<div class="mut">Tocca un punto per vedere data e valore.</div><div class="mut" id="xChartNote" style="margin-top:4px"></div><div class="mut" id="xChartLegend" style="margin-top:4px"></div></div>
 <div class="card"><h2>Risultati nel tempo</h2><div class="scroll" id="xTable"></div>
 <div class="mut">Per i test con zavorra, sotto il valore c'è il coefficiente (peso + zavorra) / peso, come nel tuo foglio.</div></div>
 <div class="card"><h2>Carichi di allenamento dai test</h2>
@@ -537,8 +537,9 @@ function testSeries(t){return sortedTests().filter(x=>x.results[t.id]!=null).map
 function renderChartSel(){const used=allTests().filter(t=>testSeries(t).length);const cur=$('xChartSel').value;
  $('xChartSel').innerHTML=(used.length>1?'<option value="__all">Tutti i test: variazione % dal primo</option>':'')+used.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
  if([...$('xChartSel').options].some(o=>o.value===cur))$('xChartSel').value=cur;else if(used.some(t=>t.id==='dita18_5'))$('xChartSel').value='dita18_5';drawTestChart()}
-$('xChartSel').onchange=drawTestChart;
-function drawTestChart(){const cv=$('xChart'),r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,W=r.width||700,H=240;cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);c.font='11px system-ui';
+$('xChartSel').onchange=()=>{chartPick=null;drawTestChart()};
+let chartHit=[],chartPick=null;
+function drawTestChart(){const cv=$('xChart'),r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,W=r.width||700,H=260;cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);c.font='11px system-ui';
  const sel=$('xChartSel').value,mut='#9fb0a5';$('xChartLegend').innerHTML='';
  if(!sel){c.fillStyle=mut;c.fillText('Registra almeno un test per vedere il grafico.',12,H/2);$('xChartNote').textContent='';return}
  let series;if(sel==='__all'){series=allTests().map(t=>({t,p:testSeries(t)})).filter(x=>x.p.length>=2).map((x,i)=>({name:x.t.name,col:TCOL[i%TCOL.length],p:x.p.map(q=>({...q,y:100*(q.v/x.p[0].v-1)}))}))}
@@ -546,21 +547,34 @@ function drawTestChart(){const cv=$('xChart'),r=cv.getBoundingClientRect(),dpr=w
  const pts=series.flatMap(s=>s.p);if(!pts.length){c.fillStyle=mut;c.fillText('Servono almeno due risultati dello stesso test.',12,H/2);return}
  const t0=Math.min(...pts.map(q=>+new Date(q.d))),t1=Math.max(...pts.map(q=>+new Date(q.d)));let y0=Math.min(...pts.map(q=>q.y)),y1=Math.max(...pts.map(q=>q.y));
  if(sel==='__all'){y0=Math.min(y0,0);y1=Math.max(y1,0)}const pad=(y1-y0)*0.15||Math.abs(y1)*0.1||1;y0-=pad;y1+=pad;
- const L=42,R=12,T=14,B=26,X=d=>t1===t0?(L+W-R)/2:L+(+new Date(d)-t0)/(t1-t0)*(W-L-R),Y=v=>T+(1-(v-y0)/(y1-y0))*(H-T-B);
+ const L=42,R=14,T=14,B=48,X=d=>t1===t0?(L+W-R)/2:L+(+new Date(d)-t0)/(t1-t0)*(W-L-R),Y=v=>T+(1-(v-y0)/(y1-y0))*(H-T-B);
  // grid + y labels
  c.strokeStyle='#2a3830';c.fillStyle=mut;c.lineWidth=1;for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4,y=Y(v);c.beginPath();c.moveTo(L,y);c.lineTo(W-R,y);c.stroke();c.fillText(sel==='__all'?(v>0?'+':'')+v.toFixed(0)+'%':v.toFixed(sel!=='__all'&&series[0].t.unit==='kg+'?2:0),2,y+4)}
  if(sel==='__all'){c.strokeStyle='#5a6b60';c.setLineDash([4,4]);c.beginPath();c.moveTo(L,Y(0));c.lineTo(W-R,Y(0));c.stroke();c.setLineDash([])}
  // x labels: one per year boundary + first/last
- c.fillStyle=mut;const yrs=new Set();pts.forEach(q=>yrs.add(q.d.slice(0,4)));let lastX=-99;[...yrs].sort().forEach(yv=>{const d=pts.filter(q=>q.d.startsWith(yv)).map(q=>q.d).sort()[0],x=Math.min(X(d),W-R-28);if(x-lastX<36)return;c.fillText(yv,x,H-8);lastX=x});
+ // x axis: a tick and a date under every test date (slanted so they fit on a phone); dates too close to the previous one are skipped
+ const MS=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'],dl=d=>MS[+d.slice(5,7)-1]+' '+d.slice(2,4);
+ const dates=[...new Set(pts.map(q=>q.d))].sort();let lastX=-99;c.font='11px system-ui';
+ dates.forEach(d=>{const x=X(d);c.strokeStyle='#26332b';c.beginPath();c.moveTo(x,T);c.lineTo(x,H-B);c.stroke();if(x-lastX<15)return;lastX=x;
+  c.save();c.translate(x+3,H-B+8);c.rotate(-Math.PI/4);c.fillStyle=mut;c.textAlign='right';c.fillText(dl(d),0,0);c.restore()});
  series.forEach(s=>{c.strokeStyle=s.col;c.lineWidth=2.5;c.beginPath();s.p.forEach((q,i)=>i?c.lineTo(X(q.d),Y(q.y)):c.moveTo(X(q.d),Y(q.y)));c.stroke();
   s.p.forEach(q=>{c.fillStyle=s.col;c.beginPath();c.arc(X(q.d),Y(q.y),3.5,0,7);c.fill()})});
+ chartHit=series.flatMap(s=>s.p.map(q=>({x:X(q.d),y:Y(q.y),s,q})));
  if(sel!=='__all'){const s=series[0],t=s.t,best=s.p.reduce((a,q)=>q.y>a.y?q:a,s.p[0]);
   c.strokeStyle='#5cc28a';c.setLineDash([3,4]);c.beginPath();c.moveTo(L,Y(best.y));c.lineTo(W-R,Y(best.y));c.stroke();c.setLineDash([]);
   c.fillStyle='#e9efe9';s.p.forEach((q,i)=>{const lab=t.unit==='kg+'?(q.raw>0?'+':'')+q.raw:String(q.raw);const x=X(q.d),y=Y(q.y);c.fillText(lab,Math.min(Math.max(x-10,L),W-R-30),y+(i%2?16:-8))});
   const first=s.p[0],last=s.p.at(-1),dp=100*(last.y/first.y-1),db_=100*(last.y/best.y-1);
   $('xChartNote').innerHTML=`${t.unit==='kg+'?'Linea: coefficiente (peso + zavorra) / peso; etichette: zavorra in kg. ':''}Linea verde tratteggiata: record (${shortDate(best.d)}).<br>Ultimo test (${shortDate(last.d)}): <b class="${dp>=0?'up':'down'}">${dp>=0?'+':''}${dp.toFixed(1)}%</b> rispetto al primo, <b class="${db_>=0?'up':'down'}">${db_>=0?'+':''}${db_.toFixed(1)}%</b> rispetto al record.`}
  else{$('xChartNote').textContent='Ogni linea mostra quanto è cambiato un test rispetto alla prima volta che l\'hai fatto (per i test con zavorra si usa il coefficiente).';
-  $('xChartLegend').innerHTML=series.map(s=>`<span style="color:${s.col}">●</span> ${esc(s.name)}`).join(' &nbsp; ')}}
+  $('xChartLegend').innerHTML=series.map(s=>`<span style="color:${s.col}">●</span> ${esc(s.name)}`).join(' &nbsp; ')}
+ // tapped point: date and value in a box
+ const h=chartPick&&chartHit.find(k=>k.s.name===chartPick.n&&k.q.d===chartPick.d);if(h){const t=h.s.t||allTests().find(x=>x.name===h.s.name);
+  const val=t?fmtV(t,h.q.raw)+(t.unit==='kg+'?' · coeff '+h.q.v.toFixed(2):''):'';const lines=[new Date(h.q.d+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'}),(sel==='__all'?h.s.name+': ':'')+val+(sel==='__all'?` (${h.q.y>=0?'+':''}${h.q.y.toFixed(1)}%)`:''),h.q.bw?'peso '+h.q.bw+' kg':''].filter(Boolean);
+  c.font='12px system-ui';const bw=Math.min(W-8,Math.max(...lines.map(l=>c.measureText(l).width))+16),bh=lines.length*16+10;let bx=h.x-bw/2;bx=Math.max(4,Math.min(bx,W-bw-4));const by=h.y-bh-10<4?h.y+10:h.y-bh-10;
+  c.fillStyle='#000d';c.strokeStyle=h.s.col;c.lineWidth=1.5;c.beginPath();c.roundRect?c.roundRect(bx,by,bw,bh,6):c.rect(bx,by,bw,bh);c.fill();c.stroke();
+  lines.forEach((l,i)=>{c.fillStyle='#fff';c.font=(i?'':'600 ')+'12px system-ui';c.fillText(l,bx+8,by+18+i*16)});c.fillStyle=h.s.col;c.beginPath();c.arc(h.x,h.y,6,0,7);c.fill()}}
+$('xChart').addEventListener('click',e=>{const r=$('xChart').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,bd=900;
+ chartHit.forEach(k=>{const d=(k.x-x)**2+(k.y-y)**2;if(d<bd){bd=d;best=k}});chartPick=best?{n:best.s.name,d:best.q.d}:null;drawTestChart()});
 $('xList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.edit){const x=db.tests.find(t=>t.id===b.dataset.edit);$('xId').value=x.id;$('xDate').value=x.date;$('xBw').value=x.bw??'';$('xNotes').value=x.notes||'';renderTestFields(x.results);$('xTitle').textContent='Modifica test';window.scrollTo(0,0)}
  if(b.dataset.del){if(!await ask('Eliminare questa sessione di test?',{ok:'Elimina'}))return;const id=b.dataset.del;db.tests=db.tests.filter(t=>t.id!==id);markDel(id);save();rDel('t',id);renderTests()}};
