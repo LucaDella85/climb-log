@@ -1,0 +1,94 @@
+{
+ "tests": [
+  {
+   "id": "hist0",
+   "date": "2024-01-29",
+   "bw": 63,
+   "results": {
+    "traz3rm": 12.5,
+    "dita18_5": 13.5,
+    "fres_traz": 9,
+    "fres_dita24": 30
+   },
+   "notes": "Dal foglio TEST CLIMB",
+   "mod": 1
+  },
+  {
+   "id": "hist1",
+   "date": "2024-04-24",
+   "bw": 66.5,
+   "results": {
+    "traz3rm": 13.75,
+    "dita18_5": 13,
+    "fres_traz": 12,
+    "fres_dita24": 27
+   },
+   "notes": "Dal foglio TEST CLIMB",
+   "mod": 1
+  },
+  {
+   "id": "hist2",
+   "date": "2024-08-18",
+   "bw": 64,
+   "results": {
+    "traz3rm": 15.5,
+    "dita18_5": 15.5,
+    "fres_traz": 14,
+    "fres_dita24": 31
+   },
+   "notes": "Dal foglio TEST CLIMB",
+   "mod": 1
+  },
+  {
+   "id": "hist3",
+   "date": "2024-12-20",
+   "bw": 66.5,
+   "results": {
+    "traz2rm": 17.5,
+    "dita20_7": 12.5,
+    "pinza_dx": 11.5,
+    "pinza_sx": 12.5,
+    "hollow": 35
+   },
+   "notes": "Esercizi con Enri",
+   "mod": 1
+  },
+  {
+   "id": "hist4",
+   "date": "2024-12-26",
+   "bw": 66.5,
+   "results": {
+    "traz3rm": 15.5,
+    "dita18_5": 15.5,
+    "fres_traz": 13,
+    "fres_dita24": 30
+   },
+   "notes": "Dal foglio TEST CLIMB",
+   "mod": 1
+  },
+  {
+   "id": "hist5",
+   "date": "2025-12-30",
+   "bw": 63,
+   "results": {
+    "dita18_5": 16,
+    "dita20_7": 14.9
+   },
+   "notes": "Dal foglio TEST CLIMB",
+   "mod": 1
+  },
+  {
+   "id": "hist6",
+   "date": "2026-04-26",
+   "bw": 65.8,
+   "results": {
+    "traz3rm": 14,
+    "dita18_5": 13,
+    "dita20_7": 11
+   },
+   "notes": "Dal foglio TEST CLIMB",
+   "mod": 1
+  }
+ ],
+ "updated": 0
+}

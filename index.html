@@ -183,6 +183,10 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 <label>Gruppo<select id="xnGroup"><option>Dita</option><option>Trazioni</option><option>Core</option><option>Palestra</option><option>Altro</option></select></label>
 </div><button class="btn sec sm" id="xnAdd">Aggiungi test</button></details>
 </div>
+<div class="card"><h2>Andamento dei test</h2>
+<label>Mostra<select id="xChartSel"></select></label>
+<canvas id="xChart" style="height:240px"></canvas>
+<div class="mut" id="xChartNote"></div><div class="mut" id="xChartLegend" style="margin-top:4px"></div></div>
 <div class="card"><h2>Risultati nel tempo</h2><div class="scroll" id="xTable"></div>
 <div class="mut">Per i test con zavorra, sotto il valore c'è il coefficiente (peso + zavorra) / peso, come nel tuo foglio.</div></div>
 <div class="card"><h2>Carichi di allenamento dai test</h2>
@@ -255,8 +259,9 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 <div class="btns" id="dFolderBox"><button class="btn sec" id="dFolder">Collega cartella (solo PC)</button><button class="btn sec" id="dSync">Sincronizza ora</button></div>
 <div class="mut" id="dMsg"></div>
 </div>
+<div class="card hide" id="dHistBox"><h2>Test storici di Luca</h2><p class="mut">Carica i test del foglio Excel (2024–2026) in questo dispositivo. Non crea doppioni.</p><button class="btn sec" id="dHist">Carica test storici</button></div>
 <div class="card"><h2>Zona pericolosa</h2><button class="btn red sm" id="dWipe">Cancella tutti i dati</button></div>
-<div class="mut" style="text-align:center">Climb Log v0.3</div>
+<div class="mut" style="text-align:center">Climb Log v0.4</div>
 </section>
 </main>
 
@@ -301,7 +306,7 @@ const capTag=c=>c&&CAPS[c]?`<span class="cap ${c}">${CAPS[c]}</span>`:'';
 let lastTab='timer';
 function go(s){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.s===s));$('gear').classList.toggle('on',s==='data');
  document.querySelectorAll('section').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));if(s!=='data')lastTab=s;
- if(s==='form')renderForm();window.scrollTo(0,0)}
+ if(s==='form')renderForm();if(s==='test')drawTestChart();window.scrollTo(0,0)}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.s)};
 $('gear').onclick=()=>go($('s-data').classList.contains('on')?lastTab:'data');
 $('dBack').onclick=()=>go(lastTab);$('home').onclick=()=>go('timer');
@@ -505,7 +510,7 @@ const sortedTests=()=>[...db.tests].sort((a,b)=>a.date.localeCompare(b.date));
 const lastTest=()=>sortedTests().at(-1);
 const coeff=(t,x)=>t.unit==='kg+'&&x.bw?(x.bw+x.results[t.id])/x.bw:null;
 const fmtV=(t,v)=>t.unit==='kg+'?(v>0?'+':'')+v+' kg':v+' '+UNIT[t.unit];
-function renderTests(){const S=sortedTests(),cols=S;
+function renderTests(){setTimeout(renderChartSel,0);const S=sortedTests(),cols=S;
  const used=allTests().filter(t=>S.some(x=>x.results[t.id]!=null));
  $('xTable').innerHTML=!used.length?'<div class="mut">Nessun test registrato.</div>':`<table><thead><tr><th>Test</th>${cols.map(x=>`<th>${shortDate(x.date)}<br><small>${x.bw?x.bw+' kg':''}</small></th>`).join('')}<th>Record</th></tr></thead><tbody>`+
   used.map(t=>{let prev=null;const cells=cols.map(x=>{const v=x.results[t.id];if(v==null)return '<td></td>';const c=coeff(t,x),cmp=c??v;
@@ -526,6 +531,36 @@ function renderLoads(){const t=testDef($('xLoadSel').value);if(!t){$('xLoads').i
   <table><thead><tr><th>%</th><th>Carico totale</th>${t.unit==='kg+'?'<th>Zavorra (±kg)</th>':''}</tr></thead><tbody>`+
   [95,90,85,80,75,70].map(p=>{const c=tot*p/100,z=c-bw;return `<tr><td>${p}%</td><td>${c.toFixed(1)} kg</td>${t.unit==='kg+'?`<td><b>${z>0?'+':''}${z.toFixed(1)} kg</b>${z<0?' <small>(scarico)</small>':''}</td>`:''}</tr>`}).join('')+'</tbody></table>'}
 $('xLoadSel').onchange=renderLoads;
+// ---- test chart: one test over time, or every test as % change from its first result
+const TCOL=['#e8a33d','#5aa9e6','#5cc28a','#d77bc0','#e86a4a','#b57be8','#e0cf4a','#7fd1c7','#f08a5d'];
+function testSeries(t){return sortedTests().filter(x=>x.results[t.id]!=null).map(x=>({d:x.date,v:coeff(t,x)??x.results[t.id],raw:x.results[t.id],bw:x.bw}))}
+function renderChartSel(){const used=allTests().filter(t=>testSeries(t).length);const cur=$('xChartSel').value;
+ $('xChartSel').innerHTML=(used.length>1?'<option value="__all">Tutti i test: variazione % dal primo</option>':'')+used.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
+ if([...$('xChartSel').options].some(o=>o.value===cur))$('xChartSel').value=cur;else if(used.some(t=>t.id==='dita18_5'))$('xChartSel').value='dita18_5';drawTestChart()}
+$('xChartSel').onchange=drawTestChart;
+function drawTestChart(){const cv=$('xChart'),r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,W=r.width||700,H=240;cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);c.font='11px system-ui';
+ const sel=$('xChartSel').value,mut='#9fb0a5';$('xChartLegend').innerHTML='';
+ if(!sel){c.fillStyle=mut;c.fillText('Registra almeno un test per vedere il grafico.',12,H/2);$('xChartNote').textContent='';return}
+ let series;if(sel==='__all'){series=allTests().map(t=>({t,p:testSeries(t)})).filter(x=>x.p.length>=2).map((x,i)=>({name:x.t.name,col:TCOL[i%TCOL.length],p:x.p.map(q=>({...q,y:100*(q.v/x.p[0].v-1)}))}))}
+ else{const t=testDef(sel),p=testSeries(t);series=[{name:t.name,col:'#e8a33d',t,p:p.map(q=>({...q,y:q.v}))}]}
+ const pts=series.flatMap(s=>s.p);if(!pts.length){c.fillStyle=mut;c.fillText('Servono almeno due risultati dello stesso test.',12,H/2);return}
+ const t0=Math.min(...pts.map(q=>+new Date(q.d))),t1=Math.max(...pts.map(q=>+new Date(q.d)));let y0=Math.min(...pts.map(q=>q.y)),y1=Math.max(...pts.map(q=>q.y));
+ if(sel==='__all'){y0=Math.min(y0,0);y1=Math.max(y1,0)}const pad=(y1-y0)*0.15||Math.abs(y1)*0.1||1;y0-=pad;y1+=pad;
+ const L=42,R=12,T=14,B=26,X=d=>t1===t0?(L+W-R)/2:L+(+new Date(d)-t0)/(t1-t0)*(W-L-R),Y=v=>T+(1-(v-y0)/(y1-y0))*(H-T-B);
+ // grid + y labels
+ c.strokeStyle='#2a3830';c.fillStyle=mut;c.lineWidth=1;for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4,y=Y(v);c.beginPath();c.moveTo(L,y);c.lineTo(W-R,y);c.stroke();c.fillText(sel==='__all'?(v>0?'+':'')+v.toFixed(0)+'%':v.toFixed(sel!=='__all'&&series[0].t.unit==='kg+'?2:0),2,y+4)}
+ if(sel==='__all'){c.strokeStyle='#5a6b60';c.setLineDash([4,4]);c.beginPath();c.moveTo(L,Y(0));c.lineTo(W-R,Y(0));c.stroke();c.setLineDash([])}
+ // x labels: one per year boundary + first/last
+ c.fillStyle=mut;const yrs=new Set();pts.forEach(q=>yrs.add(q.d.slice(0,4)));let lastX=-99;[...yrs].sort().forEach(yv=>{const d=pts.filter(q=>q.d.startsWith(yv)).map(q=>q.d).sort()[0],x=Math.min(X(d),W-R-28);if(x-lastX<36)return;c.fillText(yv,x,H-8);lastX=x});
+ series.forEach(s=>{c.strokeStyle=s.col;c.lineWidth=2.5;c.beginPath();s.p.forEach((q,i)=>i?c.lineTo(X(q.d),Y(q.y)):c.moveTo(X(q.d),Y(q.y)));c.stroke();
+  s.p.forEach(q=>{c.fillStyle=s.col;c.beginPath();c.arc(X(q.d),Y(q.y),3.5,0,7);c.fill()})});
+ if(sel!=='__all'){const s=series[0],t=s.t,best=s.p.reduce((a,q)=>q.y>a.y?q:a,s.p[0]);
+  c.strokeStyle='#5cc28a';c.setLineDash([3,4]);c.beginPath();c.moveTo(L,Y(best.y));c.lineTo(W-R,Y(best.y));c.stroke();c.setLineDash([]);
+  c.fillStyle='#e9efe9';s.p.forEach((q,i)=>{const lab=t.unit==='kg+'?(q.raw>0?'+':'')+q.raw:String(q.raw);const x=X(q.d),y=Y(q.y);c.fillText(lab,Math.min(Math.max(x-10,L),W-R-30),y+(i%2?16:-8))});
+  const first=s.p[0],last=s.p.at(-1),dp=100*(last.y/first.y-1),db_=100*(last.y/best.y-1);
+  $('xChartNote').innerHTML=`${t.unit==='kg+'?'Linea: coefficiente (peso + zavorra) / peso; etichette: zavorra in kg. ':''}Linea verde tratteggiata: record (${shortDate(best.d)}).<br>Ultimo test (${shortDate(last.d)}): <b class="${dp>=0?'up':'down'}">${dp>=0?'+':''}${dp.toFixed(1)}%</b> rispetto al primo, <b class="${db_>=0?'up':'down'}">${db_>=0?'+':''}${db_.toFixed(1)}%</b> rispetto al record.`}
+ else{$('xChartNote').textContent='Ogni linea mostra quanto è cambiato un test rispetto alla prima volta che l\'hai fatto (per i test con zavorra si usa il coefficiente).';
+  $('xChartLegend').innerHTML=series.map(s=>`<span style="color:${s.col}">●</span> ${esc(s.name)}`).join(' &nbsp; ')}}
 $('xList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.edit){const x=db.tests.find(t=>t.id===b.dataset.edit);$('xId').value=x.id;$('xDate').value=x.date;$('xBw').value=x.bw??'';$('xNotes').value=x.notes||'';renderTestFields(x.results);$('xTitle').textContent='Modifica test';window.scrollTo(0,0)}
  if(b.dataset.del){if(!await ask('Eliminare questa sessione di test?',{ok:'Elimina'}))return;const id=b.dataset.del;db.tests=db.tests.filter(t=>t.id!==id);markDel(id);save();rDel('t',id);renderTests()}};
@@ -790,10 +825,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-timer]');i
 // ---------- Historical tests ----------
 // A private copy of the page can carry test-storici.json beside index.html: imported once, without duplicates
 // (same ids), skipping tests that were deleted. The public copy has no such file, so nothing happens there.
-async function importHist(){if(db.profile.histImported)return;let d;try{const r=await fetch('test-storici.json',{cache:'no-store'});if(!r.ok)return;d=await r.json()}catch(e){return}
+async function importHist(manual){if(db.profile.histImported&&!manual)return;let d;try{const r=await fetch('test-storici.json',{cache:'no-store'});if(!r.ok)return;d=await r.json()}catch(e){return}
  const have=new Set(db.tests.map(t=>t.id)),del=new Set(db.deleted.map(x=>x.id)),add=(d.tests||[]).filter(t=>t&&t.id&&t.date&&!have.has(t.id)&&!del.has(t.id));
  add.forEach(t=>db.tests.push(t));db.profile.histImported=true;save();for(const t of add)await rPut('t',t);await rPut('x',{id:'profile',...db.profile,mod:Date.now()});
- if(add.length){renderTests();if($('s-form').classList.contains('on'))renderForm();renderPlan()}}
+ if(add.length){renderTests();if($('s-form').classList.contains('on'))renderForm();renderPlan()}return add.length}
+// the public copy has the file too, but there it loads only on request (other people use it)
+fetch('test-storici.json',{cache:'no-store'}).then(r=>{if(r.ok)$('dHistBox').classList.remove('hide')}).catch(()=>{});
+$('dHist').onclick=async()=>{if(!await ask('Caricare i test storici di Luca in questo dispositivo?',{ok:'Carica'}))return;const n=await importHist(true);msg(n==null?'File dei test non trovato.':n?`Caricati ${n} test storici: li trovi nella pagina Test.`:'I test storici erano già presenti.')};
 
 // ---------- Cloud sync (only when opened as a Claude page) ----------
 // One private document per item under data/users/<id>: s_ sessions, o_ outings, p_ presets, t_ tests, d_ custom tests, x_profile.
@@ -819,10 +857,10 @@ function renderRemote(){renderPlan();renderLog();renderCrag();renderTests();cons
  // custom tests may have arrived: rebuild the test form only if it is empty
  if(!$('xId').value&&![...document.querySelectorAll('#xFields input')].some(i=>i.value))renderTestFields();
  if($('s-form').classList.contains('on'))renderForm()}
-(async()=>{if(!window.claude?.use){importHist();return}
+(async()=>{if(!window.claude?.use)return;
  claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
- const [D,U]=await Promise.all([claude.use('db'),claude.use('user')]).catch(()=>[null,null]);if(!D||!U){importHist();return}
- const id=await U.id().catch(()=>null);if(!id){importHist();return}RCOL=D.collection('data/users/'+id);
+ const [D,U]=await Promise.all([claude.use('db'),claude.use('user')]).catch(()=>[null,null]);if(!D||!U)return;
+ const id=await U.id().catch(()=>null);if(!id)return;RCOL=D.collection('data/users/'+id);
  cloudMsg('☁️ Collegamento al salvataggio online…');rTimer=setTimeout(()=>{if(!rReady)cloudMsg('Salvataggio online non raggiungibile per ora: i dati restano su questo dispositivo.')},10000);
  RCOL.onSnapshot(applyRemote,e=>{clearTimeout(rTimer);RCOL=null;cloudMsg('Salvataggio online non disponibile: i dati restano su questo dispositivo.')})})();
 
