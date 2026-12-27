@@ -55,6 +55,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 th{color:var(--mut);font-weight:500}
 td small{color:var(--mut)}
+#xTable th:first-child,#xTable td:first-child{position:sticky;left:0;background:var(--card);z-index:1;white-space:normal;min-width:120px;max-width:150px}
 .up{color:var(--ok)}.down{color:var(--warn)}
 #modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}#modal.hide{display:none}.mbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;max-width:420px;width:100%}#mText{white-space:pre-line;margin-bottom:8px}
 canvas{width:100%;height:180px;background:#101511;border-radius:10px}
@@ -504,12 +505,15 @@ const sortedTests=()=>[...db.tests].sort((a,b)=>a.date.localeCompare(b.date));
 const lastTest=()=>sortedTests().at(-1);
 const coeff=(t,x)=>t.unit==='kg+'&&x.bw?(x.bw+x.results[t.id])/x.bw:null;
 const fmtV=(t,v)=>t.unit==='kg+'?(v>0?'+':'')+v+' kg':v+' '+UNIT[t.unit];
-function renderTests(){const S=sortedTests(),cols=S.slice(-8);
+function renderTests(){const S=sortedTests(),cols=S;
  const used=allTests().filter(t=>S.some(x=>x.results[t.id]!=null));
- $('xTable').innerHTML=!used.length?'<div class="mut">Nessun test registrato.</div>':`<table><thead><tr><th>Test</th>${cols.map(x=>`<th>${shortDate(x.date)}<br><small>${x.bw?x.bw+' kg':''}</small></th>`).join('')}</tr></thead><tbody>`+
+ $('xTable').innerHTML=!used.length?'<div class="mut">Nessun test registrato.</div>':`<table><thead><tr><th>Test</th>${cols.map(x=>`<th>${shortDate(x.date)}<br><small>${x.bw?x.bw+' kg':''}</small></th>`).join('')}<th>Record</th></tr></thead><tbody>`+
   used.map(t=>{let prev=null;const cells=cols.map(x=>{const v=x.results[t.id];if(v==null)return '<td></td>';const c=coeff(t,x),cmp=c??v;
    const tr=prev==null?'':cmp>prev+1e-9?'<span class="up">▲</span>':cmp<prev-1e-9?'<span class="down">▼</span>':'';prev=cmp;
-   return `<td>${tr} ${esc(fmtV(t,v))}${c?`<br><small>coeff ${c.toFixed(2)}</small>`:''}</td>`}).join('');return `<tr><td>${esc(t.name)}</td>${cells}</tr>`}).join('')+'</tbody></table>';
+   return `<td>${tr} ${esc(fmtV(t,v))}${c?`<br><small>coeff ${c.toFixed(2)}</small>`:''}</td>`}).join('');let best=null;S.forEach(x=>{const v=x.results[t.id];if(v==null)return;const c=coeff(t,x)??v;if(!best||c>best.c)best={c,x,v}});const lastX=S.filter(x=>x.results[t.id]!=null).at(-1);
+   const rec=best?`<td><b>${esc(fmtV(t,best.v))}</b>${coeff(t,best.x)?`<br><small>coeff ${best.c.toFixed(2)}</small>`:''}<br><small>${shortDate(best.x.date)}${lastX===best.x?' · ultimo':''}</small></td>`:'<td></td>';
+   return `<tr><td>${esc(t.name)}</td>${cells}${rec}</tr>`}).join('')+'</tbody></table>';
+ $('xTable').scrollLeft=$('xTable').scrollWidth;
  const lt=allTests().filter(t=>(t.unit==='kg+'||t.unit==='kg')&&S.some(x=>x.results[t.id]!=null));const sel=$('xLoadSel').value;
  $('xLoadSel').innerHTML=lt.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');if(lt.some(t=>t.id===sel))$('xLoadSel').value=sel;renderLoads();
  $('xList').innerHTML=S.length?[...S].reverse().map(x=>`<div class="item"><div><span class="tag test">test</span> <b>${fmtDate(x.date)}</b>${x.bw?` <span class="mut">· ${x.bw} kg</span>`:''}
@@ -783,6 +787,14 @@ $('plMake').onclick=async()=>{if(!plEq.muro&&!plEq.falesia&&!plEq.kilter&&!await
 $('plClear').onclick=async()=>{if(!db.plan)return;if(!await ask('Eliminare il piano?',{ok:'Elimina'}))return;db.plan=null;save();rPut('x',{id:'plan',cfg:null,mod:Date.now()});renderPlan()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-timer]');if(!b)return;capFilter='';renderCaps();$('tPreset').innerHTML=presetOpts();$('tPreset').value=b.dataset.timer;applyPreset();go('timer')});
 
+// ---------- Historical tests ----------
+// A private copy of the page can carry test-storici.json beside index.html: imported once, without duplicates
+// (same ids), skipping tests that were deleted. The public copy has no such file, so nothing happens there.
+async function importHist(){if(db.profile.histImported)return;let d;try{const r=await fetch('test-storici.json',{cache:'no-store'});if(!r.ok)return;d=await r.json()}catch(e){return}
+ const have=new Set(db.tests.map(t=>t.id)),del=new Set(db.deleted.map(x=>x.id)),add=(d.tests||[]).filter(t=>t&&t.id&&t.date&&!have.has(t.id)&&!del.has(t.id));
+ add.forEach(t=>db.tests.push(t));db.profile.histImported=true;save();for(const t of add)await rPut('t',t);await rPut('x',{id:'profile',...db.profile,mod:Date.now()});
+ if(add.length){renderTests();if($('s-form').classList.contains('on'))renderForm();renderPlan()}}
+
 // ---------- Cloud sync (only when opened as a Claude page) ----------
 // One private document per item under data/users/<id>: s_ sessions, o_ outings, p_ presets, t_ tests, d_ custom tests, x_profile.
 let RCOL=null,DL=null,rReady=false,rTimer;
@@ -798,7 +810,7 @@ function applyRemote(snap){const r={};Object.values(KIND).forEach(k=>r[k]=[]);le
   const last=+localStorage.getItem('climblog_rsync')||0,ids=new Set(snap.docs.map(d=>d.id)),up=[];
   for(const k in KIND)db[KIND[k]].forEach(it=>{if(!ids.has(k+'_'+it.id)&&(it.mod||1)>last){r[KIND[k]].push(it);up.push([k,it])}});
   (async()=>{for(const [k,it] of up)await rPut(k,it);if(!prof&&(db.profile.bw||db.profile.goal))await rPut('x',{id:'profile',...db.profile,mod:Date.now()});if(plan===undefined&&db.plan)await rPut('x',{id:'plan',...db.plan})})();
-  cloudMsg('☁️ Salvataggio online attivo: i dati sono privati e li ritrovi aprendo questa pagina da PC o telefono.')}
+  cloudMsg('☁️ Salvataggio online attivo: i dati sono privati e li ritrovi aprendo questa pagina da PC o telefono.');setTimeout(importHist,500)}
  else if(!rReady)return;
  Object.values(KIND).forEach(k=>db[k]=r[k]);if(prof){const {id,mod,...p}=prof;db.profile=Object.assign({bw:null,goal:''},p)}if(plan!==undefined){const {id,...p}=plan;db.plan=p.cfg?p:null}
  try{localStorage.setItem(KEY,JSON.stringify(db));localStorage.setItem('climblog_rsync',Date.now())}catch(e){}renderRemote()}
@@ -807,10 +819,10 @@ function renderRemote(){renderPlan();renderLog();renderCrag();renderTests();cons
  // custom tests may have arrived: rebuild the test form only if it is empty
  if(!$('xId').value&&![...document.querySelectorAll('#xFields input')].some(i=>i.value))renderTestFields();
  if($('s-form').classList.contains('on'))renderForm()}
-(async()=>{if(!window.claude?.use)return;
+(async()=>{if(!window.claude?.use){importHist();return}
  claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
- const [D,U]=await Promise.all([claude.use('db'),claude.use('user')]).catch(()=>[null,null]);if(!D||!U)return;
- const id=await U.id().catch(()=>null);if(!id)return;RCOL=D.collection('data/users/'+id);
+ const [D,U]=await Promise.all([claude.use('db'),claude.use('user')]).catch(()=>[null,null]);if(!D||!U){importHist();return}
+ const id=await U.id().catch(()=>null);if(!id){importHist();return}RCOL=D.collection('data/users/'+id);
  cloudMsg('☁️ Collegamento al salvataggio online…');rTimer=setTimeout(()=>{if(!rReady)cloudMsg('Salvataggio online non raggiungibile per ora: i dati restano su questo dispositivo.')},10000);
  RCOL.onSnapshot(applyRemote,e=>{clearTimeout(rTimer);RCOL=null;cloudMsg('Salvataggio online non disponibile: i dati restano su questo dispositivo.')})})();
 
