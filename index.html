@@ -90,6 +90,7 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 </style>
 </head>
 <body>
+<div id="updBar" class="hide" style="background:#2c2614;color:var(--acc);padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px"><span>È disponibile una nuova versione dell'app.</span><button class="btn sm" id="updNow">Aggiorna</button></div>
 <header>
 <h1 id="home">🧗 Climb Log</h1><button id="gear" aria-label="Impostazioni" title="Impostazioni">⚙︎</button>
 <nav id="nav">
@@ -261,12 +262,14 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 </div>
 <div class="card hide" id="dHistBox"><h2>Test storici di Luca</h2><p class="mut">Carica i test del foglio Excel (2024–2026) in questo dispositivo. Non crea doppioni.</p><button class="btn sec" id="dHist">Carica test storici</button></div>
 <div class="card"><h2>Zona pericolosa</h2><button class="btn red sm" id="dWipe">Cancella tutti i dati</button></div>
-<div class="mut" style="text-align:center">Climb Log v0.4</div>
+<div class="card" id="dUpdBox"><h2>Aggiornamenti</h2><div class="mut" id="dVer"></div>
+<div class="btns"><button class="btn" id="dUpd">Aggiorna app</button></div><div class="mut" id="dUpdMsg" style="margin-top:6px">I tuoi dati restano sul telefono: l'aggiornamento cambia solo l'app.</div></div>
 </section>
 </main>
 
 <script>
 {
+const APP_VERSION='0.5';
 // ---------- Storage ----------
 const KEY='climblog_v1';
 const DEF={sessions:[],outings:[],presets:[],tests:[],testDefs:[],profile:{bw:null,goal:''},plan:null,deleted:[],updated:0};
@@ -885,6 +888,23 @@ $('pGoal').innerHTML='<option value="">—</option>'+FR.map(g=>`<option>${g}</op
 try{$('tVoice').checked=localStorage.getItem('climblog_voice')==='1'}catch(e){}$('tVoice').onchange=e=>{try{localStorage.setItem('climblog_voice',e.target.checked?'1':'0')}catch(x){}};
 renderEq();planToForm();resetLog();resetTest();resetCrag();renderAll();syncFolder(false);
 if(!inFrame&&'serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+// ---------- App updates (installed copy) ----------
+// The online index.html is read past every cache and its APP_VERSION compared with ours. Updating clears the
+// app's file cache and the service worker, then reloads: localStorage (the user's data) is left alone.
+async function remoteVersion(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return null;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);return m?m[1]:null}catch(e){return null}}
+async function updateApp(){$('dUpdMsg').textContent='Aggiornamento in corso…';
+ try{if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}
+ try{const regs=await navigator.serviceWorker?.getRegistrations?.()||[];for(const r of regs)await r.unregister()}catch(e){}
+ location.replace(location.pathname+'?u='+Date.now()+location.hash)}
+$('dVer').textContent='Versione installata: '+APP_VERSION;
+if(inFrame){$('dUpdBox').querySelector('.btns').classList.add('hide');$('dUpdMsg').textContent='Questa pagina si aggiorna da sola.'}
+else{$('dUpd').onclick=async()=>{$('dUpdMsg').textContent='Controllo…';const v=await remoteVersion();
+  if(v===null){$('dUpdMsg').textContent='Non riesco a controllare: serve la connessione. Riprova quando sei online.';return}
+  if(v===APP_VERSION&&!await ask(`Hai già l'ultima versione (${v}). Vuoi ricaricarla comunque?`,{ok:'Ricarica'})){$('dUpdMsg').textContent='Hai già l\'ultima versione.';return}
+  updateApp()};
+ $('updNow').onclick=updateApp;
+ if(location.protocol.startsWith('http'))setTimeout(async()=>{const v=await remoteVersion();if(v&&v!==APP_VERSION)$('updBar').classList.remove('hide')},2000);
+ if(location.search.includes('u='))history.replaceState(null,'',location.pathname+location.hash)}
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
