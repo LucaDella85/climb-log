@@ -274,7 +274,7 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 
 <script>
 {
-const APP_VERSION='0.8';
+const APP_VERSION='0.9';
 // ---------- Storage ----------
 const KEY='climblog_v1';
 const DEF={sessions:[],outings:[],presets:[],tests:[],testDefs:[],profile:{bw:null,goal:''},plan:null,deleted:[],updated:0};
@@ -399,12 +399,13 @@ function buildPhases(c,cat){const W=cat==='trave'?'APPENDI':'VAI',ph=[];if(c.pre
  for(let s=1;s<=c.sets;s++){for(let r=1;r<=c.reps;r++){ph.push({k:'work',n:W,d:c.work,s,r});if(r<c.reps&&c.rest)ph.push({k:'rest',n:'RECUPERO',d:c.rest,s,r})}
   if(s<c.sets&&c.setRest)ph.push({k:'set',n:'RECUPERO SERIE',d:c.setRest,s,r:c.reps})}return ph}
 async function lockWake(){try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}
-function start(){if(T&&T.paused){T.paused=false;T.end=performance.now()+T.left*1000;loop();return}
+function start(){if(T&&T.paused){T.paused=false;T.end=Date.now()+T.left*1000;loop();return}
  if(T)return;const c=cfg(),p=curPreset()||{};T={c,cat:p.cat||'trave',log:p.log||(p.cat==='trave'?'trave':p.cat==='arr'?'circuito':'corpo'),name:p.name||'',ph:buildPhases(c,p.cat),i:-1,paused:false};lockWake();beep(660,.05,.01);next()}
-function next(){T.i++;if(T.i>=T.ph.length)return finish();const p=T.ph[T.i];T.end=performance.now()+p.d*1000;T.lastS=null;
- beep(p.k==='work'?1200:600,.35);say(p.k==='work'?'Vai':p.k==='prep'?'Preparati':'Recupero');loop()}
-function loop(){if(!T||T.paused)return;const p=T.ph[T.i];const left=(T.end-performance.now())/1000;T.left=left;
- if(left<=0)return next();const s=Math.ceil(left);if(s!==T.lastS){T.lastS=s;if(s<=3&&p.d>3)beep(880,.08)}
+// follow=true: the phase starts when the previous one ended, so a frozen screen or a slow tick doesn't delay the rest
+function next(follow){T.i++;if(T.i>=T.ph.length)return finish();const p=T.ph[T.i];T.end=(follow?T.end:Date.now())+p.d*1000;T.lastS=null;
+ if(T.end<=Date.now())return next(true);beep(p.k==='work'?1200:600,.35);say(p.k==='work'?'Vai':p.k==='prep'?'Preparati':'Recupero');loop()}
+function loop(){if(!T||T.paused)return;const p=T.ph[T.i];const left=(T.end-Date.now())/1000;T.left=left;
+ if(left<=0)return next(true);const s=Math.ceil(left);if(s!==T.lastS){T.lastS=s;if(s<=3&&p.d>3)beep(880,.08)}
  show(p,left);T.raf=setTimeout(loop,100)}
 function show(p,left){$('tDisplay').className='ph-'+p.k;$('tPhase').textContent=p.n;$('tTime').textContent=mmss(left);
  $('tInfo').textContent=`Serie ${p.s}/${T.c.sets} · Rip ${p.r}/${T.c.reps}`;$('tBar').firstChild.style.width=(100*(1-left/p.d)).toFixed(1)+'%';
@@ -413,15 +414,21 @@ function pause(){if(!T||T.paused)return;T.paused=true;clearTimeout(T.raf);$('tPh
 function stop(){if(T)clearTimeout(T.raf);T=null;wake?.release?.();wake=null;$('tDisplay').className='ph-done';$('tPhase').textContent='PRONTO';$('tTime').textContent='0:00';$('tInfo').textContent='Serie – · Rip –';$('tBar').firstChild.style.width='0';$('tNext').textContent=''}
 function finish(){const {c,log,name}=T;stop();$('tPhase').textContent='FINITO 💪';beep(1200,.2);setTimeout(()=>beep(1500,.4),250);say('Finito');
  setTimeout(async()=>{if(!await ask('Allenamento finito. Lo registro nel diario?',{ok:'Sì, registra',cancel:'No'}))return;
-  // add to the session being edited for today if there is one, otherwise start a new one
-  if(!($('lDate').value===today()&&$('lBlocks').children.length&&blocksDirty))resetLog(true);
+  // add to the session open in the form, if there is one (being edited, filled from the plan or half written), otherwise start a new one
+  const open=$('lBlocks').children.length&&($('lId').value||$('lPlanDate').value||blocksDirty);
+  if(open&&$('lDate').value!==today()&&!await ask('Hai aperto l\'allenamento del '+shortDate($('lDate').value||today())+'. Aggiungo lì questo esercizio?',{ok:'Aggiungi',cancel:'Non registrare'}))return;
+  if(!open)resetLog(true);
+  else [...$('lBlocks').querySelectorAll('.block[data-kind=trave]')].forEach(d=>{if(!['.b-proto','.b-edge','.b-load','.b-sr'].some(q=>d.querySelector(q).value))d.remove()});
+  // already listed by the plan: nothing to add
+  const short=name.replace(/\s*[(·].*$/,'').replace(/:.*$/,''),same=[name,short,/^Trazioni forza/.test(name)?'Trazioni zavorrate':short];
+  if($('lPlanDate').value&&[...$('lBlocks').querySelectorAll('.b-proto,.en')].some(i=>same.includes(i.value)||(short==='Core'&&/^Core/.test(i.value)))){go('log');return}
   const min=Math.max(1,Math.round(totalSec(c)/60));
   const cap=capOf(name);
   if(log==='trave')addBlock({kind:'trave',proto:name,sr:c.sets+'×'+c.reps});
   else if(log==='corpo')addBlock({kind:'corpo',ex:[{name:name.replace(/\s*[(·].*$/,''),sets:c.sets,reps:null,load:null}]});
   else addBlock({kind:log,focus:CAPS[cap]||''});
   $('lDur').value=(+$('lDur').value||0)+min;go('log')},400)}
-$('tStart').onclick=start;$('tPause').onclick=pause;$('tStop').onclick=stop;$('tSkip').onclick=()=>{if(T&&!T.paused){clearTimeout(T.raf);next()}};
+$('tStart').onclick=start;$('tPause').onclick=pause;$('tStop').onclick=stop;$('tSkip').onclick=()=>{if(T){clearTimeout(T.raf);T.paused=false;next()}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&T&&!T.paused)lockWake()});
 
 // ---------- Log (sessions made of blocks) ----------
@@ -455,6 +462,7 @@ function readBlocks(){return [...$('lBlocks').querySelectorAll('.block')].map(d=
 function resetLog(empty){$('lId').value='';$('lPlanDate').value='';$('lPlanInfo').textContent='';if($('lPlan'))$('lPlan').value='';['lDur','lRpe','lNotes'].forEach(i=>$(i).value='');$('lDate').value=today();$('lBw').value=db.profile.bw||'';$('lBlocks').innerHTML='';$('lTitle').textContent='Nuovo allenamento';
  if(!empty)addBlock({kind:'trave'});blocksDirty=false}
 $('lReset').onclick=()=>resetLog();
+$('lSave').closest('.card').addEventListener('input',e=>{if(e.target.id!=='lPlan')blocksDirty=true});
 $('lSave').onclick=()=>{const s={id:$('lId').value||uid(),date:$('lDate').value,planDate:$('lPlanDate').value||undefined,dur:num($('lDur').value),rpe:num($('lRpe').value),bw:num($('lBw').value),notes:$('lNotes').value,blocks:readBlocks()};
  if(!s.date)return note('Inserisci la data');if(!s.blocks.length)return note('Aggiungi almeno una parte (trave, corpo libero, boulder…)');
  if(s.bw&&!db.profile.bw){db.profile.bw=s.bw;rPut('x',{id:'profile',...db.profile,mod:Date.now()})}
@@ -474,7 +482,7 @@ $('lFilter').onchange=renderLog;
 $('lList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.edit){const s=db.sessions.find(x=>x.id===b.dataset.edit);$('lId').value=s.id;$('lPlanDate').value=s.planDate||'';$('lPlanInfo').textContent=s.planDate?'Collegato alla seduta del piano del '+shortDate(s.planDate):'';$('lDate').value=s.date;$('lDur').value=s.dur??'';$('lRpe').value=s.rpe??'';$('lBw').value=s.bw??'';$('lNotes').value=s.notes||'';
   $('lBlocks').innerHTML='';s.blocks.forEach(addBlock);blocksDirty=false;$('lTitle').textContent='Modifica allenamento';window.scrollTo(0,0)}
- if(b.dataset.del){if(!await ask('Eliminare questo allenamento?',{ok:'Elimina'}))return;const id=b.dataset.del;db.sessions=db.sessions.filter(x=>x.id!==id);markDel(id);save();rDel('s',id);renderLog()}};
+ if(b.dataset.del){if(!await ask('Eliminare questo allenamento?',{ok:'Elimina'}))return;const id=b.dataset.del;db.sessions=db.sessions.filter(x=>x.id!==id);markDel(id);save();rDel('s',id);renderLog();renderPlan()}};
 function markDel(id){db.deleted.push({id,t:Date.now()})}
 
 // ---------- Tests ----------
@@ -593,12 +601,16 @@ function routeRow(r={}){const d=document.createElement('div');d.className='route
  const g=d.querySelector('.rg');g.innerHTML=FR.map(x=>`<option>${x}</option>`).join('');g.value=r.grade||'6b';d.querySelector('.rs').value=r.style||'rp';
  d.querySelector('button').onclick=()=>d.remove();$('cRoutes').appendChild(d)}
 $('cAddRoute').onclick=()=>routeRow();
-function resetCrag(){['cId','cName','cSector','cCond','cRpe','cNotes'].forEach(i=>$(i).value='');$('cDate').value=today();$('cRoutes').innerHTML='';routeRow();$('cTitle').textContent='Nuova uscita in falesia'}
+function resetCrag(){['cId','cName','cSector','cCond','cRpe','cNotes'].forEach(i=>$(i).value='');$('cDate').value=today();$('cRoutes').innerHTML='';routeRow();$('cRoutes').firstChild.dataset.auto='1';$('cTitle').textContent='Nuova uscita in falesia'}
 $('cReset').onclick=resetCrag;
-$('cSave').onclick=()=>{const o={id:$('cId').value||uid(),date:$('cDate').value,name:$('cName').value.trim(),sector:$('cSector').value.trim(),cond:$('cCond').value,rpe:num($('cRpe').value),notes:$('cNotes').value,
+// the first row is there by default: until it is touched it is not a route
+['input','change'].forEach(ev=>$('cRoutes').addEventListener(ev,e=>{const d=e.target.closest('.route');if(d)delete d.dataset.auto}));
+$('cSave').onclick=async()=>{if(!$('cDate').value||!$('cName').value.trim())return note('Inserisci data e falesia');
+ const au=$('cRoutes').querySelector('.route[data-auto]');if(au){if(!await ask('La prima via non è stata compilata ('+au.querySelector('.rg').value+', senza nome). Salvo l\'uscita senza quella via?',{ok:'Salva senza',cancel:'Torna alle vie'})){delete au.dataset.auto;return}au.remove()}
+ const o={id:$('cId').value||uid(),date:$('cDate').value,name:$('cName').value.trim(),sector:$('cSector').value.trim(),cond:$('cCond').value,rpe:num($('cRpe').value),notes:$('cNotes').value,
  routes:[...document.querySelectorAll('#cRoutes .route')].map(d=>({name:d.querySelector('.rn').value.trim(),grade:d.querySelector('.rg').value,style:d.querySelector('.rs').value,att:+d.querySelector('.ra').value||1})).filter(r=>r.name||r.grade)};
- if(!o.date||!o.name)return note('Inserisci data e falesia');o.mod=Date.now();
- const i=db.outings.findIndex(x=>x.id===o.id);if(i>=0)db.outings[i]=o;else db.outings.push(o);save();rPut('o',o);resetCrag();renderCrag()};
+ o.mod=Date.now();
+ const i=db.outings.findIndex(x=>x.id===o.id);if(i>=0)db.outings[i]=o;else db.outings.push(o);save();rPut('o',o);resetCrag();renderCrag();renderPlan()};
 function renderCrag(){const L=[...db.outings].sort((a,b)=>b.date.localeCompare(a.date));
  $('cragNames').innerHTML=[...new Set(db.outings.map(o=>o.name))].map(n=>`<option value="${esc(n)}">`).join('');
  $('cList').innerHTML=L.length?L.map(o=>`<div class="item"><div><span class="tag falesia">falesia</span> <b>${fmtDate(o.date)}</b> · ${esc(o.name)}${o.sector?' – '+esc(o.sector):''}
@@ -606,10 +618,11 @@ function renderCrag(){const L=[...db.outings].sort((a,b)=>b.date.localeCompare(a
  <div class="btns" style="margin:0;flex-wrap:nowrap;align-self:flex-start"><button class="btn sec sm" data-edit="${o.id}">✎</button><button class="btn sec sm" data-del="${o.id}">🗑</button></div></div>`).join(''):'<div class="mut">Nessuna uscita registrata.</div>'}
 $('cList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.edit){const o=db.outings.find(x=>x.id===b.dataset.edit);['Id','Name','Sector','Cond','Rpe','Notes','Date'].forEach(k=>$('c'+k).value=o[k[0].toLowerCase()+k.slice(1)]??'');$('cRoutes').innerHTML='';o.routes.forEach(routeRow);$('cTitle').textContent='Modifica uscita';window.scrollTo(0,0)}
- if(b.dataset.del){if(!await ask('Eliminare questa uscita?',{ok:'Elimina'}))return;const id=b.dataset.del;db.outings=db.outings.filter(x=>x.id!==id);markDel(id);save();rDel('o',id);renderCrag()}};
+ if(b.dataset.del){if(!await ask('Eliminare questa uscita?',{ok:'Elimina'}))return;const id=b.dataset.del;db.outings=db.outings.filter(x=>x.id!==id);markDel(id);save();rDel('o',id);renderCrag();renderPlan()}};
 
 // ---------- Form / analysis ----------
-const daysAgo=d=>(Date.now()-new Date(d+'T12:00').getTime())/864e5;
+// whole calendar days, so that today's activities count from the morning on
+const daysAgo=d=>Math.round((new Date(today()+'T12:00')-new Date(d+'T12:00'))/864e5);
 // one entry per part of a session; the session load (minutes × RPE) is split between its parts
 function allActs(){const a=[];db.sessions.forEach(s=>{const L=(s.dur||60)*(s.rpe||5),n=s.blocks.length||1;s.blocks.forEach(b=>a.push({date:s.date,type:b.kind,load:L/n,sid:s.id}))});
  db.outings.forEach(o=>a.push({date:o.date,type:'falesia',load:240*(o.rpe||6),sid:o.id}));return a}
@@ -671,7 +684,7 @@ function renderSug({acts,last28,by,rp,os,acwr,routes90,caps}){const S=[];const a
   if(dx&&sx&&Math.abs(dx-sx)/Math.max(dx,sx)>0.1)add('','Squilibrio tra le mani',`Pinza dx ${dx} kg, sx ${sx} kg: lavora di più la mano più debole.`);
   if(T.length>=2){const p=T.at(-2),ch=[];allTests().forEach(t=>{const a=p.results[t.id],b=lt.results[t.id];if(a==null||b==null)return;const va=t.unit==='kg+'&&p.bw?(p.bw+a)/p.bw:a,vb=t.unit==='kg+'&&lt.bw?(lt.bw+b)/lt.bw:b;
     if(Math.abs(vb-va)>1e-9)ch.push((vb>va?'▲ ':'▼ ')+t.name)});if(ch.length)add('','Rispetto al test precedente',ch.join(' · '))}}
- const goal=gIdx(db.profile.goal);if(goal>=0&&rp>=0){const gap=goal-rp;if(gap>0)add('',`Obiettivo ${db.profile.goal}`,`Sei a ${gap} mezzi gradi dall'obiettivo (massimo recente ${FR[rp]}).`);else add('ok',`Obiettivo ${db.profile.goal} raggiunto`,'Tempo di fissarne uno nuovo nella pagina Dati.')}
+ const goal=gIdx(db.profile.goal);if(goal>=0&&rp>=0){const gap=goal-rp;if(gap>0)add('',`Obiettivo ${db.profile.goal}`,`Sei a ${gap} mezzi gradi dall'obiettivo (massimo recente ${FR[rp]}).`);else add('ok',`Obiettivo ${db.profile.goal} raggiunto`,'Tempo di fissarne uno nuovo nelle Impostazioni.')}
  if(!S.length)add('ok','Tutto equilibrato','Nessun segnale particolare dai dati recenti.');
  $('fSug').innerHTML=S.join('')}
 
@@ -921,6 +934,7 @@ function renderAll(){renderPlan();renderPresets();renderLog();renderCrag();rende
 $('exNames').innerHTML=EXERCISES.map(e=>`<option value="${e}">`).join('');$('traveNames').innerHTML=BUILTIN.filter(p=>p.cat==='trave').map(p=>`<option value="${esc(p.name)}">`).join('');
 $('pGoal').innerHTML='<option value="">—</option>'+FR.map(g=>`<option>${g}</option>`).join('');
 try{$('tVoice').checked=localStorage.getItem('climblog_voice')==='1'}catch(e){}$('tVoice').onchange=e=>{try{localStorage.setItem('climblog_voice',e.target.checked?'1':'0')}catch(x){}};
+navigator.storage?.persist?.().catch(()=>{}); // ask the browser not to clear the data when space runs low
 renderEq();planToForm();resetLog();resetTest();resetCrag();renderAll();syncFolder(false);
 if(!inFrame&&'serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 // ---------- App updates (installed copy) ----------
