@@ -262,6 +262,7 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 <div class="mut" id="dMsg"></div>
 <h2 style="margin-top:14px" id="dAutoH">Copia automatica giornaliera</h2>
 <label style="font-size:15px;color:var(--txt)"><input type="checkbox" id="dAuto" style="width:auto"> Fai una copia dei dati ogni giorno</label>
+<label id="dModeL">Dove salvarla<select id="dMode"><option value="download">File sul telefono (Download / File)</option><option value="share">Condividi: OneDrive, Drive, mail…</option></select></label>
 <p class="mut" id="dAutoInfo"></p>
 </div>
 <div class="card hide" id="dHistBox"><h2>Test storici di Luca</h2><p class="mut">Carica i test del foglio Excel (2024–2026) in questo dispositivo. Non crea doppioni.</p><button class="btn sec" id="dHist">Carica test storici</button></div>
@@ -273,7 +274,7 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 
 <script>
 {
-const APP_VERSION='0.6';
+const APP_VERSION='0.7';
 // ---------- Storage ----------
 const KEY='climblog_v1';
 const DEF={sessions:[],outings:[],presets:[],tests:[],testDefs:[],profile:{bw:null,goal:''},plan:null,deleted:[],updated:0};
@@ -714,16 +715,20 @@ async function bkFolder(gesture){if(!window.showDirectoryPicker)return false;if(
  let p=await dirH.queryPermission({mode:'readwrite'}).catch(()=>'denied');if(p!=='granted'&&gesture)p=await dirH.requestPermission({mode:'readwrite'}).catch(()=>'denied');if(p!=='granted')return null;
  const fh=await dirH.getFileHandle('climblog-backup-'+today()+'.json',{create:true});const w=await fh.createWritable();await w.write(blob());await w.close();return true}
 function bkDownload(){const a=document.createElement('a');a.href=URL.createObjectURL(blob());a.download='climblog-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove()}
+async function bkShare(){const f=new File([blob()],'climblog-backup-'+today()+'.json',{type:'application/json'});
+ if(!navigator.canShare||!navigator.canShare({files:[f]}))return false;try{await navigator.share({files:[f],title:'Climb Log backup '+today()});return true}catch(e){return e.name==='AbortError'?'abort':false}}
 function bkDone(where){bkSet({last:today(),at:Date.now(),where});$('bakBar').classList.add('hide');bkInfo()}
-function bkInfo(){const b=bkGet();$('dAuto').checked=!!b.on;
- $('dAutoInfo').textContent=!b.on?'Spenta.':(dirH?'Ogni giorno, alla prima apertura, salva un file climblog-backup-DATA.json nella cartella collegata ('+dirH.name+').':'Ogni giorno, alla prima apertura, ti propone di salvare il file climblog-backup-DATA.json con un tocco (finisce in Download / File).'+(window.showDirectoryPicker?' Collega una cartella per farlo senza tocchi.':''))+(b.last?' Ultima copia: '+new Date(b.at).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':'')}
+function bkInfo(){const b=bkGet();$('dAuto').checked=!!b.on;$('dMode').value=b.mode||'download';$('dModeL').classList.toggle('hide',!b.on||!!dirH);
+ $('dAutoInfo').textContent=!b.on?'Spenta.':(dirH?'Ogni giorno, alla prima apertura, salva un file climblog-backup-DATA.json nella cartella collegata ('+dirH.name+').':(b.mode==='share'?'Ogni giorno, alla prima apertura, compare la barra: tocca Salva e scegli OneDrive (o un\'altra app) per caricare il file climblog-backup-DATA.json.':'Ogni giorno, alla prima apertura, ti propone di salvare il file climblog-backup-DATA.json con un tocco (finisce in Download / File).')+(window.showDirectoryPicker?' Collega una cartella per farlo senza tocchi.':''))+(b.last?' Ultima copia: '+new Date(b.at).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':'')}
 async function bkCheck(){const b=bkGet();if(inFrame||!b.on||b.last===today()||!hasData()||(b.at&&(db.updated||0)<=b.at))return;
  try{const r=await bkFolder(false);if(r){bkDone('folder');return}
   $('bakTxt').textContent=r===null?'Copia di oggi: tocca Salva per scriverla nella cartella '+dirH.name+'.':'Copia dei dati di oggi pronta.';$('bakBar').classList.remove('hide')}catch(e){$('bakBar').classList.remove('hide')}}
-$('bakNow').onclick=async()=>{try{const r=await bkFolder(true);if(r){bkDone('folder');return}}catch(e){}bkDownload();bkDone('download')};
+$('bakNow').onclick=async()=>{if(bkGet().mode==='share'&&!dirH){const r=await bkShare();if(r===true){bkDone('share');return}if(r==='abort')return}
+ try{const r=await bkFolder(true);if(r){bkDone('folder');return}}catch(e){}bkDownload();bkDone('download')};
+$('dMode').onchange=()=>{bkSet({mode:$('dMode').value});bkInfo()};
 $('bakNo').onclick=()=>$('bakBar').classList.add('hide');
 $('dAuto').onchange=()=>{bkSet({on:$('dAuto').checked});bkInfo();if($('dAuto').checked)$('bakNow').click()};
-if(inFrame)[$('dAuto').closest('label'),$('dAutoInfo'),$('dAutoH')].forEach(e=>e.classList.add('hide'));
+if(inFrame)[$('dAuto').closest('label'),$('dAutoInfo'),$('dAutoH'),$('dModeL')].forEach(e=>e.classList.add('hide'));
 idbGet().then(h=>{if(h&&!dirH)dirH=h}).catch(()=>{}).finally(()=>{if(!inFrame){bkInfo();setTimeout(bkCheck,1500)}});
 $('pSave').onclick=()=>{db.profile.bw=num($('pBw').value);db.profile.goal=$('pGoal').value;save();rPut('x',{id:'profile',...db.profile,mod:Date.now()});msg('Profilo salvato')};
 
