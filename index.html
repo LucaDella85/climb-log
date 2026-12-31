@@ -274,7 +274,7 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 
 <script>
 {
-const APP_VERSION='0.7';
+const APP_VERSION='0.8';
 // ---------- Storage ----------
 const KEY='climblog_v1';
 const DEF={sessions:[],outings:[],presets:[],tests:[],testDefs:[],profile:{bw:null,goal:''},plan:null,deleted:[],updated:0};
@@ -713,13 +713,17 @@ function bkSet(o){try{localStorage.setItem(BK,JSON.stringify({...bkGet(),...o}))
 function hasData(){return LISTS.some(k=>(db[k]||[]).length)}
 async function bkFolder(gesture){if(!window.showDirectoryPicker)return false;if(!dirH)dirH=await idbGet().catch(()=>null);if(!dirH)return false;
  let p=await dirH.queryPermission({mode:'readwrite'}).catch(()=>'denied');if(p!=='granted'&&gesture)p=await dirH.requestPermission({mode:'readwrite'}).catch(()=>'denied');if(p!=='granted')return null;
- const fh=await dirH.getFileHandle('climblog-backup-'+today()+'.json',{create:true});const w=await fh.createWritable();await w.write(blob());await w.close();return true}
-function bkDownload(){const a=document.createElement('a');a.href=URL.createObjectURL(blob());a.download='climblog-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove()}
-async function bkShare(){const f=new File([blob()],'climblog-backup-'+today()+'.json',{type:'application/json'});
+ // Single file, always the same name. What is already in it is merged in first, so an emptied app can never
+ // overwrite a good copy with a poorer one: the file only ever gains data.
+ const fh=await dirH.getFileHandle('climblog.json',{create:true});const txt=await (await fh.getFile()).text();
+ if(txt){try{merge(JSON.parse(txt));localStorage.setItem(KEY,JSON.stringify(db));renderAll()}catch(e){}}
+ const w=await fh.createWritable();await w.write(blob());await w.close();return true}
+function bkDownload(){const a=document.createElement('a');a.href=URL.createObjectURL(blob());a.download='climblog.json';document.body.appendChild(a);a.click();a.remove()}
+async function bkShare(){const f=new File([blob()],'climblog.json',{type:'application/json'});
  if(!navigator.canShare||!navigator.canShare({files:[f]}))return false;try{await navigator.share({files:[f],title:'Climb Log backup '+today()});return true}catch(e){return e.name==='AbortError'?'abort':false}}
 function bkDone(where){bkSet({last:today(),at:Date.now(),where});$('bakBar').classList.add('hide');bkInfo()}
 function bkInfo(){const b=bkGet();$('dAuto').checked=!!b.on;$('dMode').value=b.mode||'download';$('dModeL').classList.toggle('hide',!b.on||!!dirH);
- $('dAutoInfo').textContent=!b.on?'Spenta.':(dirH?'Ogni giorno, alla prima apertura, salva un file climblog-backup-DATA.json nella cartella collegata ('+dirH.name+').':(b.mode==='share'?'Ogni giorno, alla prima apertura, compare la barra: tocca Salva e scegli OneDrive (o un\'altra app) per caricare il file climblog-backup-DATA.json.':'Ogni giorno, alla prima apertura, ti propone di salvare il file climblog-backup-DATA.json con un tocco (finisce in Download / File).')+(window.showDirectoryPicker?' Collega una cartella per farlo senza tocchi.':''))+(b.last?' Ultima copia: '+new Date(b.at).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':'')}
+ $('dAutoInfo').textContent=!b.on?'Spenta.':(dirH?'Ogni giorno, alla prima apertura, aggiorna il file climblog.json nella cartella collegata ('+dirH.name+'): sempre lo stesso file, a cui si aggiungono i dati nuovi (non perde mai quelli già salvati).':(b.mode==='share'?'Ogni giorno, alla prima apertura, compare la barra: tocca Salva e scegli OneDrive (o un\'altra app) per caricare il file climblog.json.':'Ogni giorno, alla prima apertura, ti propone di salvare il file climblog.json con un tocco (finisce in Download / File).')+(window.showDirectoryPicker?' Collega una cartella per farlo senza tocchi.':''))+(b.last?' Ultima copia: '+new Date(b.at).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':'')}
 async function bkCheck(){const b=bkGet();if(inFrame||!b.on||b.last===today()||!hasData()||(b.at&&(db.updated||0)<=b.at))return;
  try{const r=await bkFolder(false);if(r){bkDone('folder');return}
   $('bakTxt').textContent=r===null?'Copia di oggi: tocca Salva per scriverla nella cartella '+dirH.name+'.':'Copia dei dati di oggi pronta.';$('bakBar').classList.remove('hide')}catch(e){$('bakBar').classList.remove('hide')}}
