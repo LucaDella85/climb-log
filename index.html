@@ -102,7 +102,7 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 #lList{scroll-margin-top:150px}
 @media (max-height:680px){.gkg{font-size:28px;margin-bottom:6px}.gst4 button{min-height:48px}.gload{padding:10px}.gn{font-size:21px}.gp{font-size:22px}.gm{padding:6px 0;gap:6px}#guide .gbig{min-height:54px}.gd{margin-top:8px}}
 .exr .els{grid-column:1/-1}
-#cForm{scroll-margin-top:100px}#cForm>summary{cursor:pointer;font-weight:600;min-height:30px}#cragq .gh{min-height:34px}#cragq .gh b{font-size:24px;line-height:1.15;color:var(--txt)}#cragq .gh span{white-space:nowrap}#cragq .gh .lk{color:var(--acc);font-size:15px;padding:0 0 0 10px}#cragq .where{font-size:20px;font-weight:700;margin:4px 0 0}
+#cForm{scroll-margin-top:100px}#cForm>summary{cursor:pointer;font-weight:600;min-height:30px}#cragq .gh{min-height:34px}#cragq .gh b{font-size:24px;line-height:1.15;color:var(--txt)}#cragq .gh span{white-space:nowrap}#cragq .gh .lk{color:var(--acc);font-size:15px;padding:0 0 0 10px}#cragq .pl{display:block;max-width:100%;min-height:40px;background:none;border:0;padding:0;font-size:15px;color:var(--mut);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#cragq .where{font-size:20px;font-weight:700;margin:4px 0 0}
 #cragq button{font-family:inherit;color:inherit;cursor:pointer}#cragq button:disabled{opacity:.4}#cragq .gbig{width:100%;min-height:62px;flex:none;border:0;border-radius:18px;background:var(--acc);color:#1a1205;font-size:20px;font-weight:800;margin-top:10px}
 .ql{max-height:190px;overflow-y:auto;background:#101511;border-radius:16px;padding:4px 12px;margin-top:8px}.ql button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;background:none;border:0;text-align:left;font-size:16px}.ql b{width:42px;font-size:19px}.ql i{height:14px;border-radius:7px;flex:none}.ql span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ql .mut{padding:12px 0;font-size:16px}
 .qm{min-height:24px;margin:6px 0 2px;color:#ffd08a;font-size:15px}
@@ -129,7 +129,7 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 <button data-s="form">Forma</button>
 </nav>
 </header>
-<div id="modal" class="hide"><div class="mbox"><div id="mText"></div><input id="mInput" class="hide"><div class="btns"><button class="btn" id="mOk">OK</button><button class="btn sec" id="mCancel">Annulla</button></div></div></div>
+<div id="modal" class="hide"><div class="mbox"><div id="mText"></div><input id="mInput" class="hide" autocomplete="off"><div class="btns"><button class="btn" id="mOk">OK</button><button class="btn sec" id="mCancel">Annulla</button></div></div></div>
 <div id="guide" class="hide" role="dialog" aria-label="Seduta guidata"></div>
 <main>
 
@@ -235,11 +235,12 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 <div class="row">
 <label>Data<input type="date" id="cDate"></label>
 <label>Falesia<input id="cName" list="cragNames" placeholder="es. Arco – Massone"></label>
+<label>Dove si trova<input id="cArea" list="areaNames" placeholder="es. Lombardia, Lago di Como"></label>
 <label>Settore<input id="cSector"></label>
 <label>Condizioni<select id="cCond"><option value="">—</option><option>Ottime</option><option>Buone</option><option>Caldo/unto</option><option>Umido</option><option>Freddo</option><option>Ventoso</option></select></label>
 <label>Fatica RPE 1–10<input type="number" id="cRpe" min="1" max="10"></label>
 </div>
-<datalist id="cragNames"></datalist>
+<datalist id="cragNames"></datalist><datalist id="areaNames"></datalist>
 <h3>Vie</h3>
 <div class="mut" style="display:grid;grid-template-columns:2fr 1fr 1.4fr .8fr auto;gap:6px"><span>Nome</span><span>Grado</span><span>Stile</span><span>Tent.</span><span></span></div>
 <div id="cRoutes"></div>
@@ -304,7 +305,7 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 
 <script>
 {
-const APP_VERSION='0.14';
+const APP_VERSION='0.15';
 // ---------- Storage ----------
 const KEY='climblog_v1';
 const DEF={sessions:[],outings:[],presets:[],tests:[],testDefs:[],profile:{bw:null,goal:''},plan:null,deleted:[],updated:0};
@@ -324,8 +325,8 @@ const fmtDate=d=>new Date(d+'T12:00').toLocaleDateString('it-IT',{weekday:'short
 const shortDate=d=>new Date(d+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'2-digit'});
 const num=v=>v===''||v==null?null:+v;
 // in-page dialogs (native alert/confirm/prompt don't work everywhere)
-function ask(text,o={}){return new Promise(res=>{$('mText').textContent=text;const inp=$('mInput');inp.classList.toggle('hide',!o.input);inp.value='';$('mOk').textContent=o.ok||'OK';$('mCancel').classList.toggle('hide',o.cancel===null);$('mCancel').textContent=o.cancel||'Annulla';$('modal').classList.remove('hide');if(o.input)setTimeout(()=>inp.focus(),50);
- const done=v=>{$('modal').classList.add('hide');$('mOk').onclick=$('mCancel').onclick=null;res(v)};$('mOk').onclick=()=>done(o.input?inp.value.trim()||null:true);$('mCancel').onclick=()=>done(o.input?null:false)})}
+function ask(text,o={}){return new Promise(res=>{$('mText').textContent=text;const inp=$('mInput');inp.classList.toggle('hide',!o.input);inp.value=o.val||'';o.list?inp.setAttribute('list',o.list):inp.removeAttribute('list');$('mOk').textContent=o.ok||'OK';$('mCancel').classList.toggle('hide',o.cancel===null);$('mCancel').textContent=o.cancel||'Annulla';$('modal').classList.remove('hide');if(o.input)setTimeout(()=>inp.focus(),50);
+ const done=v=>{$('modal').classList.add('hide');$('mOk').onclick=$('mCancel').onclick=null;res(v)};$('mOk').onclick=()=>done(o.input?inp.value.trim()||(o.empty?'':null):true);$('mCancel').onclick=()=>done(o.input?null:false)})}
 const note=t=>ask(t,{cancel:null});
 
 // ---------- Grades ----------
@@ -637,23 +638,30 @@ function routeRow(r={}){const d=document.createElement('div');d.className='route
  const g=d.querySelector('.rg');g.innerHTML=FR.map(x=>`<option>${x}</option>`).join('');g.value=r.grade||'6b';d.querySelector('.rs').value=r.style||'rp';
  d.querySelector('button').onclick=()=>d.remove();$('cRoutes').appendChild(d)}
 $('cAddRoute').onclick=()=>routeRow();
-function resetCrag(){['cId','cName','cSector','cCond','cRpe','cNotes'].forEach(i=>$(i).value='');$('cDate').value=today();$('cRoutes').innerHTML='';routeRow();$('cRoutes').firstChild.dataset.auto='1';$('cTitle').textContent='Nuova uscita in falesia'}
+function resetCrag(){['cId','cName','cArea','cSector','cCond','cRpe','cNotes'].forEach(i=>$(i).value='');$('cDate').value=today();$('cRoutes').innerHTML='';routeRow();$('cRoutes').firstChild.dataset.auto='1';$('cTitle').textContent='Nuova uscita in falesia'}
 $('cReset').onclick=resetCrag;
+// where a crag is (region or the like): written once, it holds for every outing at that crag
+const REGIONS=['Abruzzo','Basilicata','Calabria','Campania','Emilia-Romagna','Friuli-Venezia Giulia','Lazio','Liguria','Lombardia','Marche','Molise','Piemonte','Puglia','Sardegna','Sicilia','Toscana','Trentino-Alto Adige','Umbria','Valle d\'Aosta','Veneto'];
+const sameCrag=(a,b)=>(a||'').trim().toLowerCase()===(b||'').trim().toLowerCase();
+const placeOf=n=>[...db.outings].sort((a,b)=>b.date.localeCompare(a.date)).find(o=>o.area&&sameCrag(o.name,n))?.area||'';
+function setPlace(name,area){const L=db.outings.filter(o=>sameCrag(o.name,name)&&(o.area||'')!==area);L.forEach(o=>{o.area=area;o.mod=Date.now()});if(L.length){save();L.forEach(o=>rPut('o',o))}}
+$('cName').addEventListener('change',()=>{if(!$('cArea').value.trim())$('cArea').value=placeOf($('cName').value)});
 // the first row is there by default: until it is touched it is not a route
 ['input','change'].forEach(ev=>$('cRoutes').addEventListener(ev,e=>{const d=e.target.closest('.route');if(d)delete d.dataset.auto}));
 $('cSave').onclick=async()=>{if(!$('cDate').value||!$('cName').value.trim())return note('Inserisci data e falesia');
  const au=$('cRoutes').querySelector('.route[data-auto]');if(au){if(!await ask('La prima via non è stata compilata ('+au.querySelector('.rg').value+', senza nome). Salvo l\'uscita senza quella via?',{ok:'Salva senza',cancel:'Torna alle vie'})){delete au.dataset.auto;return}au.remove()}
- const o={id:$('cId').value||uid(),date:$('cDate').value,name:$('cName').value.trim(),sector:$('cSector').value.trim(),cond:$('cCond').value,rpe:num($('cRpe').value),notes:$('cNotes').value,
+ const o={id:$('cId').value||uid(),date:$('cDate').value,name:$('cName').value.trim(),area:$('cArea').value.trim(),sector:$('cSector').value.trim(),cond:$('cCond').value,rpe:num($('cRpe').value),notes:$('cNotes').value,
  routes:[...document.querySelectorAll('#cRoutes .route')].map(d=>({name:d.querySelector('.rn').value.trim(),grade:d.querySelector('.rg').value,style:d.querySelector('.rs').value,att:+d.querySelector('.ra').value||1})).filter(r=>r.name||r.grade)};
  o.mod=Date.now();
- const i=db.outings.findIndex(x=>x.id===o.id);if(i>=0)db.outings[i]=o;else db.outings.push(o);save();rPut('o',o);resetCrag();renderCrag();renderPlan()};
+ const i=db.outings.findIndex(x=>x.id===o.id);if(i>=0)db.outings[i]=o;else db.outings.push(o);save();rPut('o',o);if(o.area)setPlace(o.name,o.area);resetCrag();renderCrag();renderPlan()};
 function renderCrag(){renderQuick();const L=[...db.outings].sort((a,b)=>b.date.localeCompare(a.date));
+ $('areaNames').innerHTML=[...new Set([...db.outings.map(o=>o.area).filter(Boolean),...REGIONS])].map(n=>`<option value="${esc(n)}">`).join('');
  $('cragNames').innerHTML=[...new Set(db.outings.map(o=>o.name))].map(n=>`<option value="${esc(n)}">`).join('');
- $('cList').innerHTML=L.length?L.map(o=>`<div class="item"><div><span class="tag falesia">falesia</span> <b>${fmtDate(o.date)}</b> · ${esc(o.name)}${o.sector?' – '+esc(o.sector):''}
+ $('cList').innerHTML=L.length?L.map(o=>`<div class="item"><div><span class="tag falesia">falesia</span> <b>${fmtDate(o.date)}</b> · ${esc(o.name)}${o.sector?' – '+esc(o.sector):''}${o.area?`<div class="mut">📍 ${esc(o.area)}</div>`:''}
  <div class="mut">${o.routes.map(r=>`${esc(r.name||'?')} <b>${esc(r.grade)}</b> ${styleName(r.style)}${r.att>1?' ('+r.att+' tent.)':''}`).join('<br>')||'Nessuna via'}</div>${o.notes?`<div class="mut">${esc(o.notes)}</div>`:''}</div>
  <div class="btns" style="margin:0;flex-wrap:nowrap;align-self:flex-start"><button class="btn sec sm" data-edit="${o.id}">✎</button><button class="btn sec sm" data-del="${o.id}">🗑</button></div></div>`).join(''):'<div class="mut">Nessuna uscita registrata.</div>'}
 $('cList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.edit){const o=db.outings.find(x=>x.id===b.dataset.edit);['Id','Name','Sector','Cond','Rpe','Notes','Date'].forEach(k=>$('c'+k).value=o[k[0].toLowerCase()+k.slice(1)]??'');$('cRoutes').innerHTML='';o.routes.forEach(routeRow);$('cTitle').textContent='Modifica uscita';$('cForm').open=true;$('cForm').scrollIntoView({block:'start'})}
+ if(b.dataset.edit){const o=db.outings.find(x=>x.id===b.dataset.edit);['Id','Name','Area','Sector','Cond','Rpe','Notes','Date'].forEach(k=>$('c'+k).value=o[k[0].toLowerCase()+k.slice(1)]??'');$('cRoutes').innerHTML='';o.routes.forEach(routeRow);$('cTitle').textContent='Modifica uscita';$('cForm').open=true;$('cForm').scrollIntoView({block:'start'})}
  if(b.dataset.del){if(!await ask('Eliminare questa uscita?',{ok:'Elimina'}))return;const id=b.dataset.del;db.outings=db.outings.filter(x=>x.id!==id);markDel(id);save();rDel('o',id);renderCrag();renderPlan()}};
 
 // ---------- Quick crag day ----------
@@ -664,14 +672,14 @@ let CR=null,qv='add',qMsg='',qEdit=null,qPend=null,qRec=null;
 function crLoad(){try{const r=JSON.parse(localStorage.getItem(CRK));CR=r&&r.date===today()?r:null}catch(e){CR=null}if(CR&&CR.saved&&!db.outings.some(o=>o.id===CR.id))CR=null;return CR}
 function crKeep(){try{CR?localStorage.setItem(CRK,JSON.stringify(CR)):localStorage.removeItem(CRK)}catch(e){}}
 const crOut=()=>CR&&db.outings.find(o=>o.id===CR.id);
-function crSave(fn,quiet){let o=crOut();if(!o){o={id:CR.id,date:CR.date,name:CR.name,sector:CR.sector||'',cond:'',rpe:null,notes:'',routes:[]};db.outings.push(o)}fn(o);o.mod=Date.now();CR.saved=true;if($('cId').value===o.id)resetCrag();crKeep();save();rPut('o',o);qQuiet=!!quiet;try{renderCrag()}finally{qQuiet=false}if(quiet)qKey=keyNow();renderPlan()}
+function crSave(fn,quiet){let o=crOut();if(!o){o={id:CR.id,date:CR.date,name:CR.name,area:CR.area??placeOf(CR.name),sector:CR.sector||'',cond:'',rpe:null,notes:'',routes:[]};db.outings.push(o)}fn(o);o.mod=Date.now();CR.saved=true;if($('cId').value===o.id)resetCrag();crKeep();save();rPut('o',o);qQuiet=!!quiet;try{renderCrag()}finally{qQuiet=false}if(quiet)qKey=keyNow();renderPlan()}
 const lastGrade=()=>[...db.outings].sort((a,b)=>a.date.localeCompare(b.date)).flatMap(o=>o.routes).at(-1)?.grade||'6b';
 const newDay=()=>({id:uid(),date:today(),name:'',sector:'',g:lastGrade()});
 // what the pad works on: the open outing, else one already logged today, else a draft (not in the log until its first route)
 function crOpen(){if(crLoad())return;qv='add';qPend=null;const o=[...db.outings].reverse().find(o=>o.date===today());qTry=false;CR=o?{id:o.id,date:o.date,name:o.name,g:o.routes.at(-1)?.grade||lastGrade(),saved:true}:newDay();crKeep()}
 // redraw only when something changed: replacing the buttons between touch and release would lose the tap
 let qKey='',qQuiet=false;
-const keyNow=()=>JSON.stringify([CR,crOut()?.routes,crOut()?.name,crOut()?.rpe,crOut()?.cond,crOut()?.notes,crOut()?.sector,db.outings.map(o=>o.name)]);
+const keyNow=()=>JSON.stringify([CR,crOut()?.routes,crOut()?.name,crOut()?.rpe,crOut()?.cond,crOut()?.notes,crOut()?.sector,db.outings.map(o=>[o.name,o.area])]);
 function renderQuick(){if(qQuiet)return;const f=document.activeElement;if($('cragq').contains(f)&&/INPUT|TEXTAREA/.test(f.tagName)&&f.id!=='qText')return;crOpen();if(keyNow()!==qKey)drawCrag()}
 const SR=!inFrame&&(window.SpeechRecognition||window.webkitSpeechRecognition);
 const styleBtns=(a,sel)=>STYLES.map(([k,n])=>`<button data-${a}="${k}" style="background:${SCOL[k]}"${sel===k?' aria-pressed="true"':''}>${k==='wk'?'Lavorata':n}</button>`).join('');
@@ -686,8 +694,9 @@ function drawCrag(){qKey=keyNow();const el=$('cragq'),o=crOut(),R=o?o.routes:[];
   <div class="gl" style="margin-top:18px">Quanto è stata dura? (1 facile, 10 massimo)</div><div class="grpe">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-r="${n}" aria-pressed="${o.rpe===n}">${n}</button>`).join('')}</div>
   <div class="gl" style="margin-top:18px">Condizioni</div><div class="chips">${[...$('cCond').options].map(x=>x.value||x.text).filter(x=>x!=='—').map(c=>`<button class="chip${o.cond===c?' on':''}" data-k="${esc(c)}">${esc(c)}</button>`).join('')}</div>
   <label style="margin-top:12px">Settore<input id="qSector" value="${esc(o.sector||'')}" autocomplete="off"></label><label>Note<textarea id="qNotes">${esc(o.notes||'')}</textarea></label><button class="gbig" data-a="finish">Salva la giornata</button>`;return}
+ const area=o?o.area||'':CR.area??placeOf(CR.name);
  const names=[...new Set([...db.outings].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>x.name))].slice(0,4);
- el.innerHTML=(CR.name?`<div class="gh"><b>${esc((o||CR).name)}</b><span>${R.length===1?'1 via':R.length+' vie'} oggi<button class="lk" data-a="other">Cambia</button></span></div>`:`<input class="where" id="qName" list="cragNames" placeholder="In quale falesia sei?" aria-label="Falesia" autocomplete="off">${names.length?`<div class="chips">${names.map(n=>`<button class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}`)+`<div class="ql">${R.length?R.map((r,i)=>`<button data-i="${i}"><b>${esc(r.grade)}</b><i style="background:${SCOL[r.style]};width:${16+gIdx(r.grade)*3}px"></i><span>${esc(r.name||styleName(r.style).replace(' (non chiusa)',''))}${r.name?` · ${styleName(r.style).replace(' (non chiusa)','')}`:''}${r.att>1?' · '+r.att+' tent.':''}</span></button>`).join(''):'<div class="mut">Scegli il grado, poi tocca lo stile: la via è salvata.</div>'}</div>
+ el.innerHTML=(CR.name?`<div class="gh"><b>${esc((o||CR).name)}</b><span>${R.length===1?'1 via':R.length+' vie'} oggi<button class="lk" data-a="other">Cambia</button></span></div><button class="pl" data-a="place">📍 ${esc(area)||'Aggiungi dove si trova'}</button>`:`<input class="where" id="qName" list="cragNames" placeholder="In quale falesia sei?" aria-label="Falesia" autocomplete="off">${names.length?`<div class="chips">${names.map(n=>`<button class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}`)+`<div class="ql">${R.length?R.map((r,i)=>`<button data-i="${i}"><b>${esc(r.grade)}</b><i style="background:${SCOL[r.style]};width:${16+gIdx(r.grade)*3}px"></i><span>${esc(r.name||styleName(r.style).replace(' (non chiusa)',''))}${r.name?` · ${styleName(r.style).replace(' (non chiusa)','')}`:''}${r.att>1?' · '+r.att+' tent.':''}</span></button>`).join(''):'<div class="mut">Scegli il grado, poi tocca lo stile: la via è salvata.</div>'}</div>
  <div class="qm" aria-live="polite">${esc(qMsg)}</div>${qTry&&R.length?`<div class="qa"><span>Quanti tentativi?</span><button data-n1="-1" aria-label="Un tentativo in meno">−</button><b>${R.at(-1).att||1}</b><button data-n1="1" aria-label="Un tentativo in più">+</button></div>`:''}${gradeRow(CR.g,'g')}<div class="qst">${styleBtns('s')}</div>
  <form class="qt" id="qForm"><input id="qText" placeholder="Scrivi o detta: 7a flash, nome" aria-label="Scrivi o detta una via" autocomplete="off" enterkeyhint="done" value="${esc(typed)}">${SR?`<button type="button" data-a="mic" aria-label="Detta la via" class="${qRec?'on':''}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>`:''}<button>Aggiungi</button></form>
  <div class="g2"><button data-a="undo"${R.length?'':' disabled'}>Annulla ultima</button><button data-a="end"${R.length?'':' disabled'}>Fine giornata</button></div>`;
@@ -730,6 +739,7 @@ $('cragq').addEventListener('click',async e=>{const b=e.target.closest('button')
  else if(d.r){crSave(o=>o.rpe=+d.r);drawCrag()}
  else if(d.k){crSave(o=>o.cond=o.cond===d.k?'':d.k);drawCrag()}
  else if(a==='mic')micToggle();
+ else if(a==='place'){const o=crOut(),n=(o||CR).name,v=await ask('Dove si trova '+n+'? Regione, zona o paese.',{input:1,empty:1,list:'areaNames',val:o?o.area||'':CR.area??placeOf(n),ok:'Salva'});if(v===null||!CR||!sameCrag((crOut()||CR).name,n))return;CR.area=v;crKeep();setPlace(n,v);renderCrag();drawCrag()}
  else if(a==='back'){qv='add';drawCrag()}
  else if(a==='del'){if(!await ask('Eliminare questa via?',{ok:'Elimina'})||!crOut())return;crSave(o=>o.routes.splice(qEdit,1));qv='add';qMsg='Via eliminata.';drawCrag()}
  else if(a==='undo'){qTry=false;const r=crOut()?.routes.at(-1);if(!r)return;crSave(o=>o.routes.pop());qMsg='Tolta: '+r.grade+(r.name?' '+r.name:'');drawCrag()}
