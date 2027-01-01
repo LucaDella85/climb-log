@@ -3,17 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#dcd4ee">
+<meta name="theme-color" content="#e6e6e3">
 <title>Climb Log</title>
-<meta name="claude:search" content="Diario di allenamento per arrampicata: timer per trave e corpo libero, registro delle sedute di trave, esercizi a corpo libero, circuiti, boulder e corda anche nella stessa seduta, pagina dei test di forza con storico e carichi percentuali, registro delle uscite in falesia e una pagina sullo stato di forma con grafici e suggerimenti. Interfaccia chiara sui toni del viola, a schede, pensata per il telefono.">
+<meta name="claude:search" content="Diario di allenamento per arrampicata: timer per trave e corpo libero, registro delle sedute di trave, esercizi a corpo libero, circuiti, boulder e corda anche nella stessa seduta, pagina dei test di forza con storico e carichi percentuali, registro delle uscite in falesia e una pagina sullo stato di forma con grafici e suggerimenti. Interfaccia chiara, con un colore per ogni pagina, a schede, pensata per il telefono.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-:root{color-scheme:light;--bg:#dcd4ee;--card:#eee9f8;--in:#f8f5fd;--soft:#d9cff0;--line:#c3b7dd;--txt:#2b2143;--txt2:#453a63;--mut:#5b507b;--acc:#6a3fc2;--onacc:#fff;--hl:#dccdf8;--hltxt:#4a2596;--ok:#1c7a4c;--warn:#b93d27;--blue:#1d5f9e;--ov:#2b214314;--btn:#fff;--now:#a78be0}
+:root{color-scheme:light;--card:#fcfbf8;--in:#f4f1eb;--txt:#23292e;--txt2:#3d464d;--mut:#525c64;--onacc:#fff;--ok:#1c7044;--warn:#ad2d1d;--blue:#1d5f9e;--ov:#23292e12;--btn:#fff;--bg:#e6e6e3;--soft:#dce1e4;--line:#b9bfc2;--acc:#215fa8;--hl:#d7e2ef;--hltxt:#1a4c86;--now:#90afd4}
+/* warm neutral base, one accent colour per page (data-p is set by go()) */
+:root[data-p=log]{--bg:#eee5db;--soft:#edded3;--line:#cfbaac;--acc:#a8431e;--hl:#efddd7;--hltxt:#863618;--now:#d4a18e}
+:root[data-p=crag]{--bg:#e7e7dd;--soft:#dee3d8;--line:#bac1b3;--acc:#2a6b48;--hl:#d9e4de;--hltxt:#22563a;--now:#94b5a4}
+:root[data-p=test]{--bg:#eee4df;--soft:#ebdddb;--line:#ccb9b7;--acc:#983a60;--hl:#ecdce2;--hltxt:#7a2e4d;--now:#cc9cb0}
+:root[data-p=form]{--bg:#e5e7e0;--soft:#dae3de;--line:#b6c1ba;--acc:#0e6a74;--hl:#d4e4e6;--hltxt:#0b555d;--now:#86b4ba}
+:root[data-p=data]{--bg:#e9e6df;--soft:#e1e0dc;--line:#c0beb7;--acc:#4b5864;--hl:#dfe1e3;--hltxt:#3c4650;--now:#a5acb2}
 /* strong colours while a timer runs, so that the phase is clear from a distance */
-.ph-prep,.ph-work,.ph-rest,.ph-set,#guide.g-work,#guide.g-rest,#guide.g-prep{--txt:#fff;--txt2:#fff;--mut:#ffffffe0;--acc:#fff;--onacc:#2b2143;--ov:#0003;--btn:#ffffff38;--line:#fff6;--now:#ffd98a;color:#fff}
+.ph-prep,.ph-work,.ph-rest,.ph-set,#guide.g-work,#guide.g-rest,#guide.g-prep{--txt:#fff;--txt2:#fff;--mut:#ffffffe0;--acc:#fff;--onacc:#23292e;--ov:#0003;--btn:#ffffff38;--line:#fff6;--now:#ffd98a;color:#fff}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -59,7 +65,7 @@ th{color:var(--mut);font-weight:500}
 td small{color:var(--mut)}
 #xTable th:first-child,#xTable td:first-child{position:sticky;left:0;background:var(--card);z-index:1;white-space:normal;min-width:120px;max-width:150px}
 .up{color:var(--ok)}.down{color:var(--warn)}
-#modal{position:fixed;inset:0;background:#2b214399;display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}#modal.hide{display:none}.mbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;max-width:420px;width:100%}#mText{white-space:pre-line;margin-bottom:8px}
+#modal{position:fixed;inset:0;background:#23292e99;display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}#modal.hide{display:none}.mbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;max-width:420px;width:100%}#mText{white-space:pre-line;margin-bottom:8px}
 canvas{width:100%;height:180px;background:var(--in);border-radius:10px}
 .hide{display:none!important}
 header{display:flex;flex-wrap:wrap;align-items:center}
@@ -310,7 +316,7 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 
 <script>
 {
-const APP_VERSION='0.16';
+const APP_VERSION='0.17';
 // ---------- Storage ----------
 const KEY='climblog_v1';
 const DEF={sessions:[],outings:[],presets:[],tests:[],testDefs:[],profile:{bw:null,goal:''},plan:null,deleted:[],updated:0};
@@ -349,7 +355,8 @@ const capTag=c=>c&&CAPS[c]?`<span class="cap ${c}">${CAPS[c]}</span>`:'';
 
 // ---------- Nav ----------
 let lastTab='timer';
-function go(s){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.s===s));$('gear').classList.toggle('on',s==='data');
+const PBG={'timer':'#e6e6e3','log':'#eee5db','crag':'#e7e7dd','test':'#eee4df','form':'#e5e7e0','data':'#e9e6df'};
+function go(s){document.documentElement.dataset.p=s;document.querySelector('meta[name=theme-color]').content=PBG[s]||PBG.timer;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.s===s));$('gear').classList.toggle('on',s==='data');
  document.querySelectorAll('section').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));if(s!=='data')lastTab=s;
  if(s==='form')renderForm();if(s==='test')drawTestChart();window.scrollTo(0,0)}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.s)};
@@ -609,7 +616,7 @@ function renderLoads(){const t=testDef($('xLoadSel').value);if(!t){$('xLoads').i
   [95,90,85,80,75,70].map(p=>{const c=tot*p/100,z=c-bw;return `<tr><td>${p}%</td><td>${c.toFixed(1)} kg</td>${t.unit==='kg+'?`<td><b>${z>0?'+':''}${z.toFixed(1)} kg</b>${z<0?' <small>(scarico)</small>':''}</td>`:''}</tr>`}).join('')+'</tbody></table>'}
 $('xLoadSel').onchange=renderLoads;
 // ---- test chart: one test over time, or every test as % change from its first result
-const TCOL=['#6a3fc2','#1f78b8','#1f8553','#b5388a','#c8452c','#a06800','#6d6a10','#12777a','#7d4a2b'];
+const TCOL=['#983a60','#1f78b8','#1f8553','#6b55b0','#c8452c','#a06800','#6d6a10','#12777a','#7d4a2b'];
 function testSeries(t){return sortedTests().filter(x=>x.results[t.id]!=null).map(x=>({d:x.date,v:coeff(t,x)??x.results[t.id],raw:x.results[t.id],bw:x.bw}))}
 function renderChartSel(){const used=allTests().filter(t=>testSeries(t).length);const cur=$('xChartSel').value;
  $('xChartSel').innerHTML=(used.length>1?'<option value="__all">Tutti i test: variazione % dal primo</option>':'')+used.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
@@ -617,29 +624,29 @@ function renderChartSel(){const used=allTests().filter(t=>testSeries(t).length);
 $('xChartSel').onchange=()=>{chartPick=null;drawTestChart()};
 let chartHit=[],chartPick=null;
 function drawTestChart(){const cv=$('xChart'),r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,W=r.width||700,H=260;cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);c.font='11px system-ui';
- const sel=$('xChartSel').value,mut='#5b507b';$('xChartLegend').innerHTML='';
+ const sel=$('xChartSel').value,mut='#525c64';$('xChartLegend').innerHTML='';
  if(!sel){c.fillStyle=mut;c.fillText('Registra almeno un test per vedere il grafico.',12,H/2);$('xChartNote').textContent='';return}
  let series;if(sel==='__all'){series=allTests().map(t=>({t,p:testSeries(t)})).filter(x=>x.p.length>=2).map((x,i)=>({name:x.t.name,col:TCOL[i%TCOL.length],p:x.p.map(q=>({...q,y:100*(q.v/x.p[0].v-1)}))}))}
- else{const t=testDef(sel),p=testSeries(t);series=[{name:t.name,col:'#6a3fc2',t,p:p.map(q=>({...q,y:q.v}))}]}
+ else{const t=testDef(sel),p=testSeries(t);series=[{name:t.name,col:'#983a60',t,p:p.map(q=>({...q,y:q.v}))}]}
  const pts=series.flatMap(s=>s.p);if(!pts.length){c.fillStyle=mut;c.fillText('Servono almeno due risultati dello stesso test.',12,H/2);return}
  const t0=Math.min(...pts.map(q=>+new Date(q.d))),t1=Math.max(...pts.map(q=>+new Date(q.d)));let y0=Math.min(...pts.map(q=>q.y)),y1=Math.max(...pts.map(q=>q.y));
  if(sel==='__all'){y0=Math.min(y0,0);y1=Math.max(y1,0)}const pad=(y1-y0)*0.15||Math.abs(y1)*0.1||1;y0-=pad;y1+=pad;
  const L=42,R=14,T=14,B=48,X=d=>t1===t0?(L+W-R)/2:L+(+new Date(d)-t0)/(t1-t0)*(W-L-R),Y=v=>T+(1-(v-y0)/(y1-y0))*(H-T-B);
  // grid + y labels
- c.strokeStyle='#d8cfec';c.fillStyle=mut;c.lineWidth=1;for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4,y=Y(v);c.beginPath();c.moveTo(L,y);c.lineTo(W-R,y);c.stroke();c.fillText(sel==='__all'?(v>0?'+':'')+v.toFixed(0)+'%':v.toFixed(sel!=='__all'&&series[0].t.unit==='kg+'?2:0),2,y+4)}
- if(sel==='__all'){c.strokeStyle='#8f82b0';c.setLineDash([4,4]);c.beginPath();c.moveTo(L,Y(0));c.lineTo(W-R,Y(0));c.stroke();c.setLineDash([])}
+ c.strokeStyle='#ddd8ce';c.fillStyle=mut;c.lineWidth=1;for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4,y=Y(v);c.beginPath();c.moveTo(L,y);c.lineTo(W-R,y);c.stroke();c.fillText(sel==='__all'?(v>0?'+':'')+v.toFixed(0)+'%':v.toFixed(sel!=='__all'&&series[0].t.unit==='kg+'?2:0),2,y+4)}
+ if(sel==='__all'){c.strokeStyle='#8d959b';c.setLineDash([4,4]);c.beginPath();c.moveTo(L,Y(0));c.lineTo(W-R,Y(0));c.stroke();c.setLineDash([])}
  // x labels: one per year boundary + first/last
  // x axis: a tick and a date under every test date (slanted so they fit on a phone); dates too close to the previous one are skipped
  const MS=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'],dl=d=>MS[+d.slice(5,7)-1]+' '+d.slice(2,4);
  const dates=[...new Set(pts.map(q=>q.d))].sort();let lastX=-99;c.font='11px system-ui';
- dates.forEach(d=>{const x=X(d);c.strokeStyle='#e0d8f0';c.beginPath();c.moveTo(x,T);c.lineTo(x,H-B);c.stroke();if(x-lastX<15)return;lastX=x;
+ dates.forEach(d=>{const x=X(d);c.strokeStyle='#e5e1d8';c.beginPath();c.moveTo(x,T);c.lineTo(x,H-B);c.stroke();if(x-lastX<15)return;lastX=x;
   c.save();c.translate(x+3,H-B+8);c.rotate(-Math.PI/4);c.fillStyle=mut;c.textAlign='right';c.fillText(dl(d),0,0);c.restore()});
  series.forEach(s=>{c.strokeStyle=s.col;c.lineWidth=2.5;c.beginPath();s.p.forEach((q,i)=>i?c.lineTo(X(q.d),Y(q.y)):c.moveTo(X(q.d),Y(q.y)));c.stroke();
   s.p.forEach(q=>{c.fillStyle=s.col;c.beginPath();c.arc(X(q.d),Y(q.y),3.5,0,7);c.fill()})});
  chartHit=series.flatMap(s=>s.p.map(q=>({x:X(q.d),y:Y(q.y),s,q})));
  if(sel!=='__all'){const s=series[0],t=s.t,best=s.p.reduce((a,q)=>q.y>a.y?q:a,s.p[0]);
   c.strokeStyle='#1f8553';c.setLineDash([3,4]);c.beginPath();c.moveTo(L,Y(best.y));c.lineTo(W-R,Y(best.y));c.stroke();c.setLineDash([]);
-  c.fillStyle='#2b2143';s.p.forEach((q,i)=>{const lab=t.unit==='kg+'?(q.raw>0?'+':'')+q.raw:String(q.raw);const x=X(q.d),y=Y(q.y);c.fillText(lab,Math.min(Math.max(x-10,L),W-R-30),y+(i%2?16:-8))});
+  c.fillStyle='#23292e';s.p.forEach((q,i)=>{const lab=t.unit==='kg+'?(q.raw>0?'+':'')+q.raw:String(q.raw);const x=X(q.d),y=Y(q.y);c.fillText(lab,Math.min(Math.max(x-10,L),W-R-30),y+(i%2?16:-8))});
   const first=s.p[0],last=s.p.at(-1),dp=100*(last.y/first.y-1),db_=100*(last.y/best.y-1);
   $('xChartNote').innerHTML=`${t.unit==='kg+'?'Linea: coefficiente (peso + zavorra) / peso; etichette: zavorra in kg. ':''}Linea verde tratteggiata: record (${shortDate(best.d)}).<br>Ultimo test (${shortDate(last.d)}): <b class="${dp>=0?'up':'down'}">${dp>=0?'+':''}${dp.toFixed(1)}%</b> rispetto al primo, <b class="${db_>=0?'up':'down'}">${db_>=0?'+':''}${db_.toFixed(1)}%</b> rispetto al record.`}
  else{$('xChartNote').textContent='Ogni linea mostra quanto è cambiato un test rispetto alla prima volta che l\'hai fatto (per i test con zavorra si usa il coefficiente).';
@@ -797,13 +804,13 @@ $('fLegend').innerHTML='Carico = durata × RPE, ultime 12 settimane. '+Object.ke
 function setupCanvas(cv){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,W=r.width||700;cv.width=W*dpr;cv.height=180*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);c.font='11px system-ui';return [c,W,180]}
 function drawLoad(acts){const [c,W,H]=setupCanvas($('fLoad'));const N=12,bw=(W-30)/N;let max=1;const weeks=[];
  for(let w=N-1;w>=0;w--){const o={};Object.keys(COL).forEach(t=>o[t]=acts.filter(a=>a.type===t&&daysAgo(a.date)>=w*7&&daysAgo(a.date)<(w+1)*7).reduce((s,a)=>s+a.load,0));weeks.push(o);max=Math.max(max,Object.values(o).reduce((a,b)=>a+b,0))}
- weeks.forEach((o,i)=>{let y=H-18;Object.keys(COL).forEach(t=>{const h=o[t]/max*(H-30);c.fillStyle=COL[t];c.fillRect(20+i*bw+3,y-h,bw-6,h);y-=h});c.fillStyle='#5b507b';c.fillText(i===N-1?'ora':'-'+(N-1-i)+'s',20+i*bw+3,H-4)})}
+ weeks.forEach((o,i)=>{let y=H-18;Object.keys(COL).forEach(t=>{const h=o[t]/max*(H-30);c.fillStyle=COL[t];c.fillRect(20+i*bw+3,y-h,bw-6,h);y-=h});c.fillStyle='#525c64';c.fillText(i===N-1?'ora':'-'+(N-1-i)+'s',20+i*bw+3,H-4)})}
 function drawHang(){const [c,W,H]=setupCanvas($('fHang'));const pts=hangPts().slice(-30);
- c.fillStyle='#5b507b';if(pts.length<2){c.fillText('Servono almeno 2 sedute di trave con peso corporeo e carico.',12,90);return}
+ c.fillStyle='#525c64';if(pts.length<2){c.fillText('Servono almeno 2 sedute di trave con peso corporeo e carico.',12,90);return}
  const mn=Math.min(...pts.map(p=>p.v))-.05,mx=Math.max(...pts.map(p=>p.v))+.05,x=i=>30+i*(W-50)/(pts.length-1),y=v=>H-20-(v-mn)/(mx-mn)*(H-40);
- c.strokeStyle='#6a3fc2';c.lineWidth=2;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(x(i),y(p.v)):c.moveTo(x(i),y(p.v)));c.stroke();
- pts.forEach((p,i)=>{c.fillStyle='#6a3fc2';c.beginPath();c.arc(x(i),y(p.v),3,0,7);c.fill()});
- c.fillStyle='#5b507b';c.fillText(mx.toFixed(2),2,14);c.fillText(mn.toFixed(2),2,H-20);c.fillText(pts[0].d,30,H-4);c.fillText(pts.at(-1).d,W-80,H-4)}
+ c.strokeStyle='#0e6a74';c.lineWidth=2;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(x(i),y(p.v)):c.moveTo(x(i),y(p.v)));c.stroke();
+ pts.forEach((p,i)=>{c.fillStyle='#0e6a74';c.beginPath();c.arc(x(i),y(p.v),3,0,7);c.fill()});
+ c.fillStyle='#525c64';c.fillText(mx.toFixed(2),2,14);c.fillText(mn.toFixed(2),2,H-20);c.fillText(pts[0].d,30,H-4);c.fillText(pts.at(-1).d,W-80,H-4)}
 function renderSug({acts,last28,by,rp,os,acwr,routes90,caps}){const S=[];const add=(lvl,t,d)=>S.push(`<div class="sug ${lvl}"><b>${esc(t)}</b><div class="mut">${esc(d)}</div></div>`);
  const nS=new Set(last28.map(a=>a.sid)).size;
  if(acts.length<4)add('','Pochi dati','Registra almeno 2–3 settimane di allenamenti e qualche uscita: i suggerimenti diventano più affidabili.');
