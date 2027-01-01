@@ -304,7 +304,7 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 
 <script>
 {
-const APP_VERSION='0.13';
+const APP_VERSION='0.14';
 // ---------- Storage ----------
 const KEY='climblog_v1';
 const DEF={sessions:[],outings:[],presets:[],tests:[],testDefs:[],profile:{bw:null,goal:''},plan:null,deleted:[],updated:0};
@@ -714,7 +714,9 @@ function micToggle(){if(qRec){qRec.stop();return}const rec=qRec=new SR();rec.lan
  rec.onend=()=>{if(qRec===rec)qRec=null;if(!got&&CR&&qv==='add'){qMsg='Non ho sentito: riprova.';drawCrag()}};
  try{rec.start();qMsg='Ti ascolto… per esempio: 7a flash, La Signora'}catch(e){qRec=null;qMsg='La voce non è disponibile qui.'}drawCrag()}
 $('cragq').addEventListener('submit',e=>{e.preventDefault();takeText($('qText').value)});
-$('cragq').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='qName')e.target.blur()});
+// some frames block form submission: the button and Enter work without it
+$('cragq').addEventListener('click',e=>{if(e.target.closest('.qt button:not([type=button])')){e.preventDefault();takeText($('qText').value)}},true);
+$('cragq').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='qName')e.target.blur();if(e.key==='Enter'&&e.target.id==='qText'){e.preventDefault();takeText(e.target.value)}});
 $('cragq').addEventListener('change',e=>{if(!CR)return;if(e.target.id==='qName'&&e.target.value.trim()){const t=e.target;setTimeout(()=>{if(!CR.name&&t.isConnected&&t.value.trim()){CR.name=t.value.trim();crKeep();t.blur();drawCrag()}},250)}if(e.target.id==='qSector'&&crOut())crSave(o=>o.sector=e.target.value.trim(),1);if(e.target.id==='qrName'&&crOut()?.routes[qEdit])crSave(o=>o.routes[qEdit].name=e.target.value.trim(),1);if(e.target.id==='qNotes'&&crOut())crSave(o=>o.notes=e.target.value,1)});
 $('cragq').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!CR)return;const d=b.dataset,a=d.a;
  if(d.n){CR.name=d.n;crKeep();drawCrag()}
@@ -1137,12 +1139,18 @@ $('dHist').onclick=async()=>{if(!await ask('Caricare i test storici di Luca in q
 // One private document per item under data/users/<id>: s_ sessions, o_ outings, p_ presets, t_ tests, d_ custom tests, x_profile.
 let RCOL=null,DL=null,rReady=false,rTimer;
 const KIND={s:'sessions',o:'outings',p:'presets',t:'tests',d:'testDefs'};
-async function rPut(k,item){if(!RCOL)return;try{await RCOL.doc(k+'_'+item.id).set(JSON.parse(JSON.stringify(item)))}catch(e){cloudMsg('Salvataggio online non riuscito: '+(e.code||e.message))}}
-async function rDel(k,id){if(!RCOL)return;try{await RCOL.doc(k+'_'+id).delete()}catch(e){}}
+// RPEND: changes the online copy doesn't show yet (null = deleted). A snapshot that arrives meanwhile must not undo them.
+// Writes to one document go one at a time, and only the latest version waiting is sent.
+const RPEND=new Map(),RLAST=new Map(),RQ=new Map();
+function rWrite(key,v){RLAST.set(key,v);if(KIND[key[0]])RPEND.set(key,v);const col=RCOL;
+ const q=(RQ.get(key)||Promise.resolve()).then(()=>{if(RLAST.get(key)!==v)return;return v?col.doc(key).set(v):col.doc(key).delete()}).catch(e=>cloudMsg('Salvataggio online non riuscito: '+(e.code||e.message)));
+ RQ.set(key,q);return q}
+async function rPut(k,item){if(RCOL)await rWrite(k+'_'+item.id,JSON.parse(JSON.stringify(item)))}
+async function rDel(k,id){if(RCOL)await rWrite(k+'_'+id,null)}
 async function rPushAll(){if(!RCOL||!rReady)return;for(const k in KIND)for(const it of db[KIND[k]])await rPut(k,it);await rPut('x',{id:'profile',...db.profile,mod:Date.now()});if(db.plan)await rPut('x',{id:'plan',...db.plan})}
 function cloudMsg(t){$('dCloud').textContent=t}
 function applyRemote(snap){const r={};Object.values(KIND).forEach(k=>r[k]=[]);let prof=null;
- let plan;snap.docs.forEach(d=>{const v=d.data(),k=d.id.slice(0,1);if(d.id==='x_plan')plan=v;else if(k==='x')prof=v;else if(KIND[k])r[KIND[k]].push(k==='s'?norm({...v}):{...v})});
+ let plan;snap.docs.forEach(d=>{const v=JSON.parse(JSON.stringify(d.data())),k=d.id.slice(0,1);if(d.id==='x_plan')plan=v;else if(k==='x')prof=v;else if(KIND[k])r[KIND[k]].push(k==='s'?norm({...v}):{...v})});
  if(!rReady&&!snap.metadata.fromCache){rReady=true;clearTimeout(rTimer);
   // first confirmed read: upload what this device has that the cloud lacks (data entered offline or before the first sync)
   const last=+localStorage.getItem('climblog_rsync')||0,ids=new Set(snap.docs.map(d=>d.id)),up=[];
@@ -1150,8 +1158,10 @@ function applyRemote(snap){const r={};Object.values(KIND).forEach(k=>r[k]=[]);le
   (async()=>{for(const [k,it] of up)await rPut(k,it);if(!prof&&(db.profile.bw||db.profile.goal))await rPut('x',{id:'profile',...db.profile,mod:Date.now()});if(plan===undefined&&db.plan)await rPut('x',{id:'plan',...db.plan})})();
   cloudMsg('☁️ Salvataggio online attivo: i dati sono privati e li ritrovi aprendo questa pagina da PC o telefono.');setTimeout(importHist,500)}
  else if(!rReady)return;
+ for(const [key,v] of RPEND){const L=r[KIND[key[0]]],id=key.slice(2),i=L.findIndex(x=>x.id===id);
+  if(v?i>=0&&(L[i].mod||1)>=(v.mod||1):i<0)RPEND.delete(key);else if(!v)L.splice(i,1);else{const c=JSON.parse(JSON.stringify(v));i<0?L.push(c):L[i]=c}}
  Object.values(KIND).forEach(k=>db[k]=r[k]);if(prof){const {id,mod,...p}=prof;db.profile=Object.assign({bw:null,goal:''},p)}if(plan!==undefined){const {id,...p}=plan;db.plan=p.cfg?p:null}
- try{localStorage.setItem(KEY,JSON.stringify(db));localStorage.setItem('climblog_rsync',Date.now())}catch(e){}renderRemote()}
+ try{localStorage.setItem(KEY,JSON.stringify(db));if(!RPEND.size)localStorage.setItem('climblog_rsync',Date.now())}catch(e){}renderRemote()}
 function renderRemote(){renderPlan();renderLog();renderCrag();renderTests();const sel=$('tPreset').value;$('tPreset').innerHTML=presetOpts();$('tPreset').value=sel;
  if(document.activeElement!==$('pBw'))$('pBw').value=db.profile.bw||'';if(document.activeElement!==$('pGoal'))$('pGoal').value=db.profile.goal||'';
  // custom tests may have arrived: rebuild the test form only if it is empty
