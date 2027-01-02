@@ -85,7 +85,7 @@ nav{flex-basis:100%}
 details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--acc)}
 .bars .r{display:grid;grid-template-columns:110px 1fr 34px;gap:8px;align-items:center;margin:6px 0;font-size:14px}
 .bars .t{height:12px;background:var(--in);border-radius:6px;overflow:hidden}.bars .t i{display:block;height:100%}
-.tag.kilter{background:#eee49a;color:#4b4200}
+.tag.volo{background:#c9dcf5;color:#123f6b}.tag.chiave{background:#f5cbc4;color:#6e1c0e}.tag.kilter{background:#eee49a;color:#4b4200}
 .week{border:1px solid var(--line);border-radius:10px;margin:10px 0;overflow:hidden}
 .week>summary{cursor:pointer;padding:10px 12px;background:var(--in);font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:8px}
 .week.cur>summary{background:var(--hl);color:var(--acc)}
@@ -123,6 +123,9 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 @media (max-height:680px){.qg button{height:52px}.qg b{font-size:44px}#cragq .qst button{min-height:46px}.ql{max-height:104px}.qs{margin:6px 0}#cragq .gn{font-size:19px}.qt{margin-top:8px}}
 #tProto>summary{cursor:pointer;font-weight:600;color:var(--acc);min-height:36px;padding:6px 0}#tRun{scroll-margin-top:95px}
 .fr{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:7px 0}.fr span{flex:1;font-size:16px}.fr input{width:84px;margin:0;text-align:center;font-size:21px;font-weight:700;padding:8px 4px}.fr button{width:52px;height:48px;flex:none;border:1px solid var(--line);border-radius:12px;background:var(--btn);color:var(--txt);font-size:24px;font-weight:700;cursor:pointer}
+.qe{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 8px}.qe b{grid-column:1/-1;font-size:16px;font-weight:600}#cragq .qe button{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--hl);font-size:15px;font-weight:600;padding:0 4px}#cragq .qe button[aria-pressed=true]{border-color:var(--acc);color:var(--hltxt)}
+.route .re{grid-column:1/-1}
+.hq{font-size:17px;font-weight:700;margin:18px 0 8px}.hn{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.hn button,.ho button{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:17px;font-weight:700}.ho{display:grid;gap:8px}.ho.two{grid-template-columns:1fr 1fr}.ho button{text-align:left;padding:8px 12px;font-size:16px;font-weight:600}.ho.two button{text-align:center}.ho small{display:block;font-weight:400;color:var(--mut);font-size:13px}#guide .hn button[aria-pressed=true],#guide .ho button[aria-pressed=true]{border-color:var(--acc);background:var(--hl);color:var(--hltxt)}#guide .gbig:disabled{opacity:.45}.hw{background:var(--hl);border-radius:12px;padding:10px 12px;margin-top:14px;font-size:15px}.hb{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hb button{min-height:64px;text-align:left}.hb small{display:block;font-weight:400;font-size:13px}
 @media (prefers-reduced-motion:reduce){#tBar i,#tDisplay{transition:none}}
 </style>
 </head>
@@ -146,6 +149,7 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 <!-- TIMER -->
 <section id="s-timer" class="on">
 <div class="card hide" id="todayCard"></div>
+<div class="card" id="headCard"></div>
 <div class="card" id="tRun">
 <h2>Timer libero</h2>
 <div id="tDisplay" class="ph-done"><div id="tPhase">PRONTO</div><div id="tTime">0:00</div><div id="tInfo"></div><div id="tBar"><i></i></div><div id="tNext"></div></div>
@@ -199,7 +203,7 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 <div class="btns"><button class="btn" id="lSave">Salva</button><button class="btn sec" id="lGuide">▶ Inizia nel Timer</button><button class="btn sec" id="lReset">Annulla</button></div>
 </div>
 <div class="card"><h2>Storico</h2>
-<label>Filtro<select id="lFilter"><option value="">Tutti</option><option value="secco">A secco (trave + corpo libero)</option><option value="trave">Trave</option><option value="corpo">Corpo libero</option><option value="boulder">Boulder</option><option value="corda">Corda</option><option value="circuito">Circuito</option><option value="kilter">Kilterboard</option></select></label>
+<label>Filtro<select id="lFilter"><option value="">Tutti</option><option value="secco">A secco (trave + corpo libero)</option><option value="trave">Trave</option><option value="corpo">Corpo libero</option><option value="boulder">Boulder</option><option value="corda">Corda</option><option value="circuito">Circuito</option><option value="kilter">Kilterboard</option><option value="volo">Scala dei voli</option><option value="chiave">Passo chiave</option></select></label>
 <div class="list" id="lList"></div></div>
 <datalist id="exNames"></datalist><datalist id="traveNames"></datalist>
 </section>
@@ -285,6 +289,7 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 <div class="card"><h2>Carico settimanale</h2><canvas id="fLoad" width="700" height="180"></canvas><div class="mut" id="fLegend"></div></div>
 <div class="card"><h2>Forza dita (trave)</h2><canvas id="fHang" width="700" height="180"></canvas><div class="mut">(peso + carico) / peso corporeo, miglior valore per seduta di trave. Servono peso corporeo e carico.</div></div>
 <div class="card"><h2>Capacità allenate (4 settimane)</h2><div class="bars" id="fCaps"></div><div class="mut">Quante volte hai lavorato ciascuna capacità, contando le parti delle sedute e gli esercizi.</div></div>
+<div class="card"><h2>Testa</h2><div id="fHead"></div></div>
 <div class="card"><h2>Suggerimenti</h2><div id="fSug"></div><div class="mut">Regole semplici basate su allenamenti, test e uscite: sono indicazioni, non un piano di allenamento.</div></div>
 </section>
 
@@ -316,7 +321,7 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 
 <script>
 {
-const APP_VERSION='0.17';
+const APP_VERSION='0.18';
 // ---------- Storage ----------
 const KEY='climblog_v1';
 const DEF={sessions:[],outings:[],presets:[],tests:[],testDefs:[],profile:{bw:null,goal:''},plan:null,deleted:[],updated:0};
@@ -349,7 +354,10 @@ const gradeOpts=()=>'<option value="">—</option><optgroup label="Francese (vie
 const gName=g=>String(g||'').replace(/^F(.*)/,'$1 Font');
 const STYLES=[['os','A vista'],['fl','Flash'],['rp','Rotpunkt'],['tr','Top rope'],['wk','Lavorata (non chiusa)']];
 const styleName=s=>(STYLES.find(x=>x[0]===s)||['',s])[1];
-const KN={trave:'Trave',corpo:'Corpo libero',boulder:'Boulder',corda:'Corda',circuito:'Circuito',kilter:'Kilterboard',falesia:'Falesia'};
+// how an unfinished route ended (route.end, only with style wk)
+const ENDS=[['vp','Volato provandoci'],['pa','Appeso per paura'],['np','Appeso senza provarci'],['gh','Ghisato']];
+const endName=e=>(ENDS.find(x=>x[0]===e)||['',''])[1];
+const KN={volo:'Scala dei voli',chiave:'Passo chiave',trave:'Trave',corpo:'Corpo libero',boulder:'Boulder',corda:'Corda',circuito:'Circuito',kilter:'Kilterboard',falesia:'Falesia'};
 const CAPS={forza:'Forza',forzares:'Forza resistente',resistenza:'Resistenza',potenza:'Potenza'};
 const capTag=c=>c&&CAPS[c]?`<span class="cap ${c}">${CAPS[c]}</span>`:'';
 
@@ -502,6 +510,7 @@ const EXCAP={'trazioni zavorrate':'forza','trazioni ttf':'forzares','trazioni co
 function capOf(name){const n=String(name||'').toLowerCase();if(!n)return '';const lib=BUILTIN.concat(db.presets).find(p=>p.name&&p.name.toLowerCase()===n);if(lib&&lib.cap)return lib.cap;
  let best='',bl=0;for(const k in EXCAP)if(n.includes(k)&&k.length>bl){best=EXCAP[k];bl=k.length}return best}
 let blocksDirty=false;
+const isHead=b=>b.kind==='volo'||b.kind==='chiave'; // mental work: kept in the log, left out of the physical load
 // kg of each set, when they differ: "3, 3, 2,5" or "3 / 3 / 2,5"
 const loadsTxt=a=>(a||[]).map(v=>String(v).replace('.',',')).join(' / ');
 function parseLoads(t){const a=String(t||'').replace(/−/g,'-').split(/[\s\/;]+/).map(x=>x.replace(/,$/,'').replace(',','.')).filter(Boolean).map(Number);return a.length&&a.every(Number.isFinite)?a:null}
@@ -510,8 +519,9 @@ function exRow(box,e={}){const d=document.createElement('div');d.className='exr'
  d.innerHTML=`<input class="en" list="exNames" placeholder="Esercizio" value="${esc(e.name)}"><input class="es" type="number" min="0" placeholder="Serie" value="${e.sets??''}"><input class="ep" placeholder="Rip/sec" value="${esc(e.reps??'')}"><input class="el" type="number" step="0.5" placeholder="kg ±" value="${e.load??''}"${e.loads?' disabled':''}><button class="btn sec sm" type="button">✕</button>${e.loads?`<label class="els">Kg serie per serie<input class="elo" value="${loadsTxt(e.loads)}"></label>`:''}`;
  d.querySelector('button').onclick=()=>d.remove();box.appendChild(d)}
 function addBlock(b){blocksDirty=true;const d=document.createElement('div');d.className='block';d.dataset.kind=b.kind;
- let h=`<div class="bhead"><span class="tag ${b.kind}">${KN[b.kind]}</span><button class="btn sec sm" type="button" data-rm>✕ Rimuovi</button></div>`;
- if(b.kind==='trave')h+=`<div class="row"><label>Protocollo<input class="b-proto" list="traveNames" placeholder="es. Max hangs 10&quot;" value="${esc(b.proto)}"></label><label>Presa (mm)<input type="number" class="b-edge" placeholder="20" value="${b.edge??''}"></label>
+ d._b=b;let h=`<div class="bhead"><span class="tag ${b.kind}">${KN[b.kind]}</span><button class="btn sec sm" type="button" data-rm>✕ Rimuovi</button></div>`;
+ if(isHead(b))h+=`<div>${esc(blockText(b))}</div>`;
+ else if(b.kind==='trave')h+=`<div class="row"><label>Protocollo<input class="b-proto" list="traveNames" placeholder="es. Max hangs 10&quot;" value="${esc(b.proto)}"></label><label>Presa (mm)<input type="number" class="b-edge" placeholder="20" value="${b.edge??''}"></label>
   <label>Tipo presa<select class="b-grip">${['Half crimp','Semiarcuato','Open hand','Full crimp','Pinza','Svaso','Monodito/bidito'].map(g=>`<option${g===b.grip?' selected':''}>${g}</option>`).join('')}</select></label>
   <label>Carico ± (kg)<input type="number" step="0.5" class="b-load" placeholder="+10 o −5" value="${b.load??''}"></label><label>Serie × rip<input class="b-sr" placeholder="6×1" value="${esc(b.sr)}"></label><label>Kg serie per serie<input class="b-loads" placeholder="se cambiano: 3 / 3 / 2" value="${loadsTxt(b.loads)}"></label></div>`;
  else if(b.kind==='corpo')h+=`<div class="mut" style="display:grid;grid-template-columns:2.2fr .8fr .9fr 1fr auto;gap:6px"><span>Esercizio</span><span>Serie</span><span>Rip/sec</span><span>kg ±</span><span></span></div><div class="exs"></div><div class="mut" style="margin-top:4px">Aggiungi veloce:</div><div class="btns" style="margin-top:4px">${QUICK.map(q=>`<button class="btn sec sm" type="button" data-q="${q}">${q}${capTag(capOf(q))}</button>`).join('')}<button class="btn sec sm" type="button" data-ex>+ Altro esercizio</button></div>`;
@@ -522,7 +532,7 @@ function addBlock(b){blocksDirty=true;const d=document.createElement('div');d.cl
  if(d.querySelector('.b-max'))d.querySelector('.b-max').value=b.max||'';
  $('lBlocks').appendChild(d);return d}
 document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addBlock({kind:b.dataset.add}).scrollIntoView({behavior:'smooth',block:'center'}));
-function readBlocks(){return [...$('lBlocks').querySelectorAll('.block')].map(d=>{const k=d.dataset.kind,q=c=>d.querySelector(c)?.value??'';
+function readBlocks(){return [...$('lBlocks').querySelectorAll('.block')].map(d=>{const k=d.dataset.kind,q=c=>d.querySelector(c)?.value??'';if(isHead(d._b))return d._b;
  if(k==='trave')return putLoads({kind:k,proto:q('.b-proto').trim(),edge:num(q('.b-edge')),grip:q('.b-grip'),load:num(q('.b-load')),sr:q('.b-sr').trim()},q('.b-loads'));
  if(k==='corpo')return {kind:k,ex:[...d.querySelectorAll('.exr')].map(r=>putLoads({name:r.querySelector('.en').value.trim(),sets:num(r.querySelector('.es').value),reps:r.querySelector('.ep').value.trim(),load:num(r.querySelector('.el').value)},r.querySelector('.elo')?.value)).filter(e=>e.name)};
  const o={kind:k,count:num(q('.b-count')),max:q('.b-max'),focus:q('.b-focus')};if(k==='kilter')o.angle=num(q('.b-angle'));return o})}
@@ -537,7 +547,9 @@ $('lSave').onclick=()=>{const s={id:$('lId').value||uid(),date:$('lDate').value,
 function blockCaps(b){if(b.kind==='trave')return [capOf(b.proto)||'forza'];if(b.kind==='corpo')return (b.ex||[]).map(e=>capOf(e.name)).filter(Boolean);
  const f={Potenza:'potenza',Forza:'forza',Resistenza:'resistenza','Continuità':'resistenza','Forza resistente':'forzares'}[b.focus];if(f)return [f];return [{boulder:'potenza',kilter:'potenza',corda:'resistenza',circuito:'forzares'}[b.kind]].filter(Boolean)}
 const loadTxt=e=>e.loads?e.loads.map(v=>(v>0?'+':'')+String(v).replace('.',',')).join(', ')+' kg':e.load!=null&&(e.load>0?'+':'')+e.load+'kg';
-function blockText(b){if(b.kind==='trave')return [b.proto,b.edge&&b.edge+'mm',b.grip,loadTxt(b),b.sr].filter(Boolean).join(' · ');
+function blockText(b){if(b.kind==='volo'){const n=b.laps.reduce((a,l)=>a+l.falls,0),h=b.laps.filter(l=>l.hit).length;return [[...new Set(b.laps.map(l=>'gradino '+l.step))].join(', '),n===1?'1 volo':n+' voli',h?'timore avverato in '+h+(h===1?' giro':' giri')+' su '+b.laps.length:'timore mai avverato'].join(' · ')}
+ if(b.kind==='chiave'){const y=b.tries.filter(Boolean).length;return [b.where==='corda'?'corda':'boulder',`fino in fondo ${y} su ${b.tries.length}`,b.word&&'«'+b.word+'»'].filter(Boolean).join(' · ')}
+ if(b.kind==='trave')return [b.proto,b.edge&&b.edge+'mm',b.grip,loadTxt(b),b.sr].filter(Boolean).join(' · ');
  if(b.kind==='corpo')return (b.ex||[]).map(e=>[e.name,e.sets&&e.reps?e.sets+'×'+e.reps:e.sets?e.sets+' serie':e.reps,loadTxt(e)].filter(Boolean).join(' ')).join(' · ');
  return [b.count&&b.count+(b.kind==='corda'?' vie':' blocchi'),b.max&&'max '+gName(b.max),b.angle&&b.angle+'°',b.focus].filter(Boolean).join(' · ')}
 function renderLog(){const f=$('lFilter').value,has=(s,k)=>s.blocks.some(b=>b.kind===k);
@@ -665,8 +677,8 @@ $('xList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
 
 // ---------- Crag ----------
 function routeRow(r={}){const d=document.createElement('div');d.className='route';
- d.innerHTML=`<input class="rn" placeholder="Nome via" value="${esc(r.name)}"><select class="rg"></select><select class="rs">${STYLES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><input class="ra" type="number" min="1" value="${r.att??1}"><button class="btn sec sm" type="button">✕</button>`;
- const g=d.querySelector('.rg');g.innerHTML=FR.map(x=>`<option>${x}</option>`).join('');g.value=r.grade||'6b';d.querySelector('.rs').value=r.style||'rp';
+ d.innerHTML=`<input class="rn" placeholder="Nome via" value="${esc(r.name)}"><select class="rg"></select><select class="rs">${STYLES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><input class="ra" type="number" min="1" value="${r.att??1}"><button class="btn sec sm" type="button">✕</button><select class="re" aria-label="Com'è finita?"><option value="">Com'è finita? (facoltativo)</option>${ENDS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>`;
+ const g=d.querySelector('.rg');g.innerHTML=FR.map(x=>`<option>${x}</option>`).join('');g.value=r.grade||'6b';d.querySelector('.rs').value=r.style||'rp';const re=d.querySelector('.re'),sh=()=>re.classList.toggle('hide',d.querySelector('.rs').value!=='wk');re.value=r.end||'';sh();d.querySelector('.rs').addEventListener('change',sh);
  d.querySelector('button').onclick=()=>d.remove();$('cRoutes').appendChild(d)}
 $('cAddRoute').onclick=()=>routeRow();
 function resetCrag(){['cId','cName','cArea','cSector','cCond','cRpe','cNotes'].forEach(i=>$(i).value='');$('cDate').value=today();$('cRoutes').innerHTML='';routeRow();$('cRoutes').firstChild.dataset.auto='1';$('cTitle').textContent='Nuova uscita in falesia'}
@@ -682,14 +694,14 @@ $('cName').addEventListener('change',()=>{if(!$('cArea').value.trim())$('cArea')
 $('cSave').onclick=async()=>{if(!$('cDate').value||!$('cName').value.trim())return note('Inserisci data e falesia');
  const au=$('cRoutes').querySelector('.route[data-auto]');if(au){if(!await ask('La prima via non è stata compilata ('+au.querySelector('.rg').value+', senza nome). Salvo l\'uscita senza quella via?',{ok:'Salva senza',cancel:'Torna alle vie'})){delete au.dataset.auto;return}au.remove()}
  const o={id:$('cId').value||uid(),date:$('cDate').value,name:$('cName').value.trim(),area:$('cArea').value.trim(),sector:$('cSector').value.trim(),cond:$('cCond').value,rpe:num($('cRpe').value),notes:$('cNotes').value,
- routes:[...document.querySelectorAll('#cRoutes .route')].map(d=>({name:d.querySelector('.rn').value.trim(),grade:d.querySelector('.rg').value,style:d.querySelector('.rs').value,att:+d.querySelector('.ra').value||1})).filter(r=>r.name||r.grade)};
+ routes:[...document.querySelectorAll('#cRoutes .route')].map(d=>({name:d.querySelector('.rn').value.trim(),grade:d.querySelector('.rg').value,style:d.querySelector('.rs').value,att:+d.querySelector('.ra').value||1,...(d.querySelector('.rs').value==='wk'&&d.querySelector('.re').value?{end:d.querySelector('.re').value}:{})})).filter(r=>r.name||r.grade)};
  o.mod=Date.now();
  const i=db.outings.findIndex(x=>x.id===o.id);if(i>=0)db.outings[i]=o;else db.outings.push(o);save();rPut('o',o);if(o.area)setPlace(o.name,o.area);resetCrag();renderCrag();renderPlan()};
 function renderCrag(){renderQuick();const L=[...db.outings].sort((a,b)=>b.date.localeCompare(a.date));
  $('areaNames').innerHTML=[...new Set([...db.outings.map(o=>o.area).filter(Boolean),...REGIONS])].map(n=>`<option value="${esc(n)}">`).join('');
  $('cragNames').innerHTML=[...new Set(db.outings.map(o=>o.name))].map(n=>`<option value="${esc(n)}">`).join('');
  $('cList').innerHTML=L.length?L.map(o=>`<div class="item"><div><span class="tag falesia">falesia</span> <b>${fmtDate(o.date)}</b> · ${esc(o.name)}${o.sector?' – '+esc(o.sector):''}${o.area?`<div class="mut">📍 ${esc(o.area)}</div>`:''}
- <div class="mut">${o.routes.map(r=>`${esc(r.name||'?')} <b>${esc(r.grade)}</b> ${styleName(r.style)}${r.att>1?' ('+r.att+' tent.)':''}`).join('<br>')||'Nessuna via'}</div>${o.notes?`<div class="mut">${esc(o.notes)}</div>`:''}</div>
+ <div class="mut">${o.routes.map(r=>`${esc(r.name||'?')} <b>${esc(r.grade)}</b> ${styleName(r.style)}${r.att>1?' ('+r.att+' tent.)':''}${r.end?' · '+endName(r.end).toLowerCase():''}`).join('<br>')||'Nessuna via'}</div>${o.notes?`<div class="mut">${esc(o.notes)}</div>`:''}</div>
  <div class="btns" style="margin:0;flex-wrap:nowrap;align-self:flex-start"><button class="btn sec sm" data-edit="${o.id}">✎</button><button class="btn sec sm" data-del="${o.id}">🗑</button></div></div>`).join(''):'<div class="mut">Nessuna uscita registrata.</div>'}
 $('cList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.edit){const o=db.outings.find(x=>x.id===b.dataset.edit);['Id','Name','Area','Sector','Cond','Rpe','Notes','Date'].forEach(k=>$('c'+k).value=o[k[0].toLowerCase()+k.slice(1)]??'');$('cRoutes').innerHTML='';o.routes.forEach(routeRow);$('cTitle').textContent='Modifica uscita';$('cForm').open=true;$('cForm').scrollIntoView({block:'start'})}
@@ -716,10 +728,11 @@ const SR=!inFrame&&(window.SpeechRecognition||window.webkitSpeechRecognition);
 const styleBtns=(a,sel)=>STYLES.map(([k,n])=>`<button data-${a}="${k}" style="background:${SCOL[k]}"${sel===k?' aria-pressed="true"':''}>${k==='wk'?'Lavorata':n}</button>`).join('');
 const gradeRow=(g,a)=>{const i=gIdx(g),s=Math.max(0,Math.min(FR.length-5,i-2));return `<div class="qg"><button data-${a}="${FR[Math.max(0,i-1)]}" aria-label="Grado più basso">−</button><b aria-live="polite">${g}</b><button data-${a}="${FR[Math.min(FR.length-1,i+1)]}" aria-label="Grado più alto">+</button></div><div class="qs">${FR.slice(s,s+5).map(x=>`<button data-${a}="${x}"${x===g?' aria-pressed="true"':''}>${x}</button>`).join('')}</div>`};
 // after a worked or redpointed route, its attempts can be set right there
-let qTry=false;
+let qTry=false,qEnd=false;
+const endBtns=(a,sel)=>`<div class="qe"><b>Com'è finita?</b>${ENDS.map(([k,n])=>`<button data-${a}="${k}" aria-pressed="${sel===k}">${n}</button>`).join('')}</div>`;
 function drawCrag(){qKey=keyNow();const el=$('cragq'),o=crOut(),R=o?o.routes:[];if(!CR)return;const typed=$('qText')?.value||'';
  const head=(l,a)=>`<div class="gh"><button data-a="${a}">${l}</button><span>${R.length===1?'1 via':R.length+' vie'} oggi</span></div>`;
- if(qv==='edit'&&R[qEdit]){const r=R[qEdit];el.innerHTML=head('← Indietro','back')+`<div class="gn">Modifica via</div><label style="margin-top:10px">Nome<input id="qrName" value="${esc(r.name)}" autocomplete="off"></label>${gradeRow(r.grade,'eg')}<div class="qst">${styleBtns('es',r.style)}</div>
+ if(qv==='edit'&&R[qEdit]){const r=R[qEdit];el.innerHTML=head('← Indietro','back')+`<div class="gn">Modifica via</div><label style="margin-top:10px">Nome<input id="qrName" value="${esc(r.name)}" autocomplete="off"></label>${gradeRow(r.grade,'eg')}<div class="qst">${styleBtns('es',r.style)}</div>${r.style==='wk'?'<div style="height:12px"></div>'+endBtns('ee',r.end):''}
   <div class="gst" style="margin:14px 0"><button data-t="-1" aria-label="Un tentativo in meno">−</button><span>Tentativi<b>${r.att||1}</b></span><button data-t="1" aria-label="Un tentativo in più">+</button></div><button class="gbig" data-a="back">Fatto</button><div class="g2"><button data-a="del">Elimina questa via</button></div>`;return}
  if(qv==='end'){const ok=R.filter(r=>r.style!=='wk'),best=bestGrade(ok.filter(r=>r.style!=='tr'),['os','fl','rp']);el.innerHTML=head('← Torna alle vie','back')+`<div class="gn">${esc(o.name)}</div><div class="gs">${ok.length} chiuse su ${R.length}${best>=0?' · massimo '+FR[best]:''}</div>
   <div class="gl" style="margin-top:18px">Quanto è stata dura? (1 facile, 10 massimo)</div><div class="grpe">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-r="${n}" aria-pressed="${o.rpe===n}">${n}</button>`).join('')}</div>
@@ -727,13 +740,13 @@ function drawCrag(){qKey=keyNow();const el=$('cragq'),o=crOut(),R=o?o.routes:[];
   <label style="margin-top:12px">Settore<input id="qSector" value="${esc(o.sector||'')}" autocomplete="off"></label><label>Note<textarea id="qNotes">${esc(o.notes||'')}</textarea></label><button class="gbig" data-a="finish">Salva la giornata</button>`;return}
  const area=o?o.area||'':CR.area??placeOf(CR.name);
  const names=[...new Set([...db.outings].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>x.name))].slice(0,4);
- el.innerHTML=(CR.name?`<div class="gh"><b>${esc((o||CR).name)}</b><span>${R.length===1?'1 via':R.length+' vie'} oggi<button class="lk" data-a="other">Cambia</button></span></div><button class="pl" data-a="place">📍 ${esc(area)||'Aggiungi dove si trova'}</button>`:`<input class="where" id="qName" list="cragNames" placeholder="In quale falesia sei?" aria-label="Falesia" autocomplete="off">${names.length?`<div class="chips">${names.map(n=>`<button class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}`)+`<div class="ql">${R.length?R.map((r,i)=>`<button data-i="${i}"><b>${esc(r.grade)}</b><i style="background:${SCOL[r.style]};width:${16+gIdx(r.grade)*3}px"></i><span>${esc(r.name||styleName(r.style).replace(' (non chiusa)',''))}${r.name?` · ${styleName(r.style).replace(' (non chiusa)','')}`:''}${r.att>1?' · '+r.att+' tent.':''}</span></button>`).join(''):'<div class="mut">Scegli il grado, poi tocca lo stile: la via è salvata.</div>'}</div>
- <div class="qm" aria-live="polite">${esc(qMsg)}</div>${qTry&&R.length?`<div class="qa"><span>Quanti tentativi?</span><button data-n1="-1" aria-label="Un tentativo in meno">−</button><b>${R.at(-1).att||1}</b><button data-n1="1" aria-label="Un tentativo in più">+</button></div>`:''}${gradeRow(CR.g,'g')}<div class="qst">${styleBtns('s')}</div>
+ el.innerHTML=(CR.name?`<div class="gh"><b>${esc((o||CR).name)}</b><span>${R.length===1?'1 via':R.length+' vie'} oggi<button class="lk" data-a="other">Cambia</button></span></div><button class="pl" data-a="place">📍 ${esc(area)||'Aggiungi dove si trova'}</button>`:`<input class="where" id="qName" list="cragNames" placeholder="In quale falesia sei?" aria-label="Falesia" autocomplete="off">${names.length?`<div class="chips">${names.map(n=>`<button class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}`)+`<div class="ql">${R.length?R.map((r,i)=>`<button data-i="${i}"><b>${esc(r.grade)}</b><i style="background:${SCOL[r.style]};width:${16+gIdx(r.grade)*3}px"></i><span>${esc(r.name||styleName(r.style).replace(' (non chiusa)',''))}${r.name?` · ${styleName(r.style).replace(' (non chiusa)','')}`:''}${r.att>1?' · '+r.att+' tent.':''}${r.end?' · '+endName(r.end).toLowerCase():''}</span></button>`).join(''):'<div class="mut">Scegli il grado, poi tocca lo stile: la via è salvata.</div>'}</div>
+ <div class="qm" aria-live="polite">${esc(qMsg)}</div>${qTry&&R.length?`<div class="qa"><span>Quanti tentativi?</span><button data-n1="-1" aria-label="Un tentativo in meno">−</button><b>${R.at(-1).att||1}</b><button data-n1="1" aria-label="Un tentativo in più">+</button></div>`:''}${qEnd&&R.at(-1)?.style==='wk'?endBtns('e1',R.at(-1).end):''}${gradeRow(CR.g,'g')}<div class="qst">${styleBtns('s')}</div>
  <form class="qt" id="qForm"><input id="qText" placeholder="Scrivi o detta: 7a flash, nome" aria-label="Scrivi o detta una via" autocomplete="off" enterkeyhint="done" value="${esc(typed)}">${SR?`<button type="button" data-a="mic" aria-label="Detta la via" class="${qRec?'on':''}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>`:''}<button>Aggiungi</button></form>
  <div class="g2"><button data-a="undo"${R.length?'':' disabled'}>Annulla ultima</button><button data-a="end"${R.length?'':' disabled'}>Fine giornata</button></div>`;
  const l=el.querySelector('.ql');l.scrollTop=l.scrollHeight}
 async function addRoute(r){if(!CR.name){const typed=$('qName')?.value.trim(),n=typed||await ask('In quale falesia sei?',{input:1,ok:'Salva la via'});if(!n||!CR)return;CR.name=n}
- crSave(o=>o.routes.push({name:r.name||'',grade:r.grade,style:r.style,att:r.att||1}));CR.g=r.grade;crKeep();qPend=null;qTry=r.style==='wk'||r.style==='rp';qMsg='Salvata: '+r.grade+' '+styleName(r.style).toLowerCase().replace(' (non chiusa)','')+(r.name?', '+r.name:'')+(r.att>1?', '+r.att+' tentativi':'');try{navigator.vibrate?.(30)}catch(e){}drawCrag()}
+ crSave(o=>o.routes.push({name:r.name||'',grade:r.grade,style:r.style,att:r.att||1}));CR.g=r.grade;crKeep();qPend=null;qTry=r.style==='wk'||r.style==='rp';qEnd=r.style==='wk';qMsg='Salvata: '+r.grade+' '+styleName(r.style).toLowerCase().replace(' (non chiusa)','')+(r.name?', '+r.name:'')+(r.att>1?', '+r.att+' tentativi':'');try{navigator.vibrate?.(30)}catch(e){}drawCrag()}
 // "7a rotpunkt La Signora terzo tentativo" → grade, style, attempts, name (what is left)
 function parseRoute(t){let s=' '+String(t).replace(/[,.;:]/g,' ').replace(/\s+/g,' ')+' ',style='',att=null,grade='';const N={due:2,tre:3,quattro:4,cinque:5,sei:6,sette:7,otto:8,nove:9,dieci:10},O={primo:1,secondo:2,terzo:3,quarto:4,quinto:5,sesto:6,settimo:7,ottavo:8,nono:9,decimo:10};
  const cut=(re,f)=>{const m=s.match(re);if(!m)return false;f(m);s=s.replace(re,' ').replace(/\s+/g,' ');return true};
@@ -764,8 +777,10 @@ $('cragq').addEventListener('click',async e=>{const b=e.target.closest('button')
  else if(d.s)addRoute({grade:CR.g,style:d.s,name:qPend?.name,att:qPend?.att});
  else if(d.n1){crSave(o=>{const x=o.routes.at(-1);if(x)x.att=Math.max(1,(x.att||1)+ +d.n1)});drawCrag()}
  else if(d.i){qTry=false;qEdit=+d.i;qv='edit';qMsg='';drawCrag()}
+ else if(d.e1){qEnd=false;crSave(o=>{const x=o.routes.at(-1);if(x&&x.style==='wk'){x.end=d.e1;qMsg='Salvata: '+x.grade+' lavorata, '+endName(d.e1).toLowerCase()}});drawCrag()}
+ else if(d.ee){crSave(o=>{const x=o.routes[qEdit];if(x.end===d.ee)delete x.end;else x.end=d.ee});drawCrag()}
  else if(d.eg){crSave(o=>o.routes[qEdit].grade=d.eg);drawCrag()}
- else if(d.es){crSave(o=>o.routes[qEdit].style=d.es);drawCrag()}
+ else if(d.es){crSave(o=>{const x=o.routes[qEdit];x.style=d.es;if(d.es!=='wk')delete x.end});drawCrag()}
  else if(d.t){crSave(o=>{const r=o.routes[qEdit];r.att=Math.max(1,(r.att||1)+ +d.t)});drawCrag()}
  else if(d.r){crSave(o=>o.rpe=+d.r);drawCrag()}
  else if(d.k){crSave(o=>o.cond=o.cond===d.k?'':d.k);drawCrag()}
@@ -782,7 +797,7 @@ $('cragq').addEventListener('click',async e=>{const b=e.target.closest('button')
 // whole calendar days, so that today's activities count from the morning on
 const daysAgo=d=>Math.round((new Date(today()+'T12:00')-new Date(d+'T12:00'))/864e5);
 // one entry per part of a session; the session load (minutes × RPE) is split between its parts
-function allActs(){const a=[];db.sessions.forEach(s=>{const L=(s.dur||60)*(s.rpe||5),n=s.blocks.length||1;s.blocks.forEach(b=>a.push({date:s.date,type:b.kind,load:L/n,sid:s.id}))});
+function allActs(){const a=[];db.sessions.forEach(s=>{const L=(s.dur||60)*(s.rpe||5),B=s.blocks.filter(b=>!isHead(b)),n=B.length||1;B.forEach(b=>a.push({date:s.date,type:b.kind,load:L/n,sid:s.id}))});
  db.outings.forEach(o=>a.push({date:o.date,type:'falesia',load:240*(o.rpe||6),sid:o.id}));return a}
 const sum=(acts,from,to)=>acts.filter(a=>{const d=daysAgo(a.date);return d>=from&&d<to}).reduce((t,a)=>t+a.load,0);
 function hangPts(){const p=[];db.sessions.forEach(s=>{if(!s.bw)return;let best=null;s.blocks.forEach(b=>{if(b.kind==='trave'&&b.load!=null)best=Math.max(best??0,(s.bw+b.load)/s.bw)});if(best)p.push({d:s.date,v:best})});return p.sort((a,b)=>a.d.localeCompare(b.d))}
@@ -794,7 +809,7 @@ function renderForm(){const acts=allActs(),last28=acts.filter(a=>daysAgo(a.date)
  const acute=sum(acts,0,7),chronic=sum(acts,0,28)/4,acwr=chronic?acute/chronic:null;const lt=lastTest();
  $('fKpi').innerHTML=[['Sedute + uscite',new Set(last28.map(a=>a.sid)).size],['Trave',by('trave')],['Corpo libero',by('corpo')],['Boulder',by('boulder')],['Corda',by('corda')],['Circuiti',by('circuito')],['Kilterboard',by('kilter')],['Falesia',by('falesia')],
   ['Max lavorato 90gg',rp>=0?FR[rp]:'–'],['Max a vista/flash 90gg',os>=0?FR[os]:'–'],['Carico 7gg / media',acwr?acwr.toFixed(2):'–'],['Ultimo test',lt?shortDate(lt.date):'–']].map(([k,v])=>`<div><span class="mut">${k}</span><b>${v}</b></div>`).join('');
- const caps=capCounts();renderCapBars(caps);drawLoad(acts);drawHang();renderSug({acts,last28,by,rp,os,acwr,routes90,caps})}
+ const caps=capCounts();renderCapBars(caps);drawLoad(acts);drawHang();renderHead();renderSug({acts,last28,by,rp,os,acwr,routes90,caps})}
 const COL={trave:'#cf8412',corpo:'#d0592f',circuito:'#2f82c0',boulder:'#b5388a',kilter:'#a89800',corda:'#2b9160',falesia:'#75692c'};
 const CAPCOL={forza:'#c8452c',forzares:'#cf8412',resistenza:'#2f82c0',potenza:'#7a45cf'};
 function capCounts(){const c={forza:0,forzares:0,resistenza:0,potenza:0};db.sessions.filter(s=>daysAgo(s.date)<28).forEach(s=>s.blocks.forEach(b=>blockCaps(b).forEach(k=>c[k]=(c[k]||0)+1)));
@@ -829,6 +844,12 @@ function renderSug({acts,last28,by,rp,os,acwr,routes90,caps}){const S=[];const a
  if(rp>=0&&os>=0&&rp-os>=6)add('','Lettura e a vista',`Tra il massimo lavorato (${FR[rp]}) e quello a vista/flash (${FR[os]}) c'è un divario ampio: fai più vie a vista 2–3 gradi sotto il limite, curando lettura e riposi.`);
  const wk=routes90.filter(r=>r.style==='wk').length,tot=routes90.length;
  if(tot>=8&&wk/tot>0.4)add('','Tante vie non chiuse','Molte vie restano lavorate: valuta se è un limite di forza (singoli passi) o di resistenza (cadute verso la fine) e annotalo nelle note.');
+ const hs90=headStats();if(hs90.n>=10){const {pa,np,gh,vp}=hs90.c,N=hs90.n,more='Lo trovi nella pagina Timer, in "Allena la testa".';
+  if((pa+np)/N>=.3){if(pa>np)add('hi','Pesa di più la paura di volare',`Su ${N} vie non chiuse, ${pa} volte ti sei appeso per paura e ${np} senza provarci. La priorità è la Scala dei voli. ${more}`);
+   else if(np>pa)add('hi','Pesa di più la decisione',`Su ${N} vie non chiuse, ${np} volte ti sei appeso senza provarci e ${pa} per paura. La priorità è il Passo chiave. ${more}`);
+   else add('hi','Volo e decisione pesano uguale',`Su ${N} vie non chiuse, ${pa} volte ti sei appeso per paura e ${np} senza provarci. Alterna Scala dei voli e Passo chiave. ${more}`)}
+  else if(gh/N>.5)add('','Ti ferma la ghisa',`${gh} vie non chiuse su ${N} sono finite per ghisa: conta più la resistenza della testa.`);
+  else if(vp/N>=.5)add('ok','Sul duro ci provi davvero',`${vp} vie non chiuse su ${N} sono finite con un volo provandoci.`)}
  // tests
  const T=sortedTests(),lt=T.at(-1);
  if(!lt)add('','Fai un test','Registra una sessione di test (pagina Test): servono per misurare i progressi e calcolare i carichi.');
@@ -1026,7 +1047,7 @@ $('lPlan').onchange=async()=>{const d=$('lPlan').value;if(!d)return;const ps=pla
 function exBtn(it){if(!it.ex)return '';const i=allPresets().findIndex(p=>p.name===it.ex);return i>=0?` <button class="btn sec sm" data-timer="${i}">⏱ Timer</button>`:''}
 function sessHTML(s,isToday){return `<div class="sess${isToday?' today':''}"><h4>${s.dow} ${shortDate(s.date)} · ${esc(s.title)} ${capTag(s.cap)} ${sessDone(s.date)?'<span class="done">✓ fatto</span>':''}</h4>
  <ul>${s.items.map(it=>`<li>${esc(it.t)}${exBtn(it)}</li>`).join('')}</ul></div>`}
-function renderPlan(){renderLogPlan();renderToday();const P=db.plan;
+function renderPlan(){renderLogPlan();renderToday();renderHeadCard();const P=db.plan;
  if(!P){$('planView').innerHTML='<div class="mut">Nessun piano attivo. Crea un ciclo di 4-6 settimane: lo costruisco in base a cosa vuoi allenare, al tempo che hai e ai tuoi test.</div>';$('planSetup').open=true;return}
  const {weeks,ti,goal}=genPlan(P.cfg),td=today();const cur=weeks.findIndex(w=>w.sess.some(s=>s.date>=td))
  ;const endD=weeks.at(-1).sess.at(-1).date;
@@ -1089,7 +1110,7 @@ $('todayCard').addEventListener('click',e=>{const f=e.target.closest('[data-feel
  if(g?.dataset.g==='drop')ask('Annullare la seduta? Le serie già fatte vanno perse.',{ok:'Sì, annulla',cancel:'No, tienila'}).then(y=>{if(y&&!G){runSave();renderToday()}});
  if(g?.dataset.g==='today'){const k=todayPick();if(!k||k.fixed)return;const bad=feel.dita==='male';
   startRun(adapt(k.blocks,curBw()),{planDate:bad?undefined:k.date,skipPlan:bad&&k.date?true:undefined,ready:feel.dita||feel.en?{...feel}:undefined,warm:k.warm||'Riscaldamento'})}});
-$('lGuide').onclick=async()=>{if($('lId').value)return note('Questo allenamento è già nel diario: salvalo o annulla, poi inizia una seduta nuova.');const bl=readBlocks().filter(b=>b.kind==='trave'?b.proto||b.sr:b.kind==='corpo'?b.ex.length:true);
+$('lGuide').onclick=async()=>{if($('lId').value)return note('Questo allenamento è già nel diario: salvalo o annulla, poi inizia una seduta nuova.');const bl=readBlocks().filter(b=>isHead(b)?false:b.kind==='trave'?b.proto||b.sr:b.kind==='corpo'?b.ex.length:true);
  if(!bl.length)return note('Aggiungi prima almeno un esercizio, oppure scegli una seduta dal piano.');if(runLoad()&&!await ask('C\'è già una seduta in corso. La sostituisco con questa?',{ok:'Sostituisci'}))return;
  startRun(bl,{planDate:$('lPlanDate').value||undefined,warm:'Riscaldamento',notes:$('lNotes').value,form:1})};
 
@@ -1128,7 +1149,7 @@ const loadBox=(s,t)=>s.kind==='climb'?`<div class="gload"><div class="gl">Quante
 function drawRun(){const el=$('guide');if(!G)return;gLast=null;if(G.ph==='end'){gStop=false;return drawEnd(el)}if(gStop)return drawStop(el);
  const s=cur(),n=s.done.length+1,multi=s.kind!=='warm'&&s.kind!=='climb',p=gp&&gp.ph[gp.i];
  const head=`<div class="gh"><button data-a="close">✕ Esci</button><span>${G.i+1} di ${G.steps.length}<button data-a="stop" style="padding:0 0 0 16px;font-weight:700">■ Ferma</button></span></div><div class="gn">${esc(s.name)}</div><div class="gs">${[multi&&`Serie ${n} di ${s.sets}`,s.alt&&(n%2?'mano destra':'mano sinistra'),esc(s.note)].filter(Boolean).join(' · ')}</div>
- ${multi?`<div class="gd">${Array.from({length:s.sets},(_,i)=>`<i class="${i<s.done.length?'on':i===s.done.length?'now':''}"></i>`).join('')}</div>`:''}`;
+ ${multi?`<div class="gd">${Array.from({length:s.sets},(_,i)=>`<i class="${i<s.done.length?'on':i===s.done.length?'now':''}"></i>`).join('')}</div>`:''}${s.kind==='hang'&&s.sets>1&&n===s.sets&&db.profile.cue?`<div class="gs" style="font-weight:700">Ultima serie: «${esc(db.profile.cue)}»</div>`:''}`;
  let mid='',foot='',cls='ready';
  if(G.ph==='work'){cls=p?p.k:'work';mid=p?`<div class="gp">${p.n}${s.reps>1&&!s.hands&&p.r?` · ${p.r}/${s.reps}`:''}</div><div class="gt" id="gTime">${p.d}</div><div class="gb"><i id="gBar"></i></div><div class="gk">${s.load==null?'':kgTxt(s.load,s.abs)}</div>`:`<div class="gp">Fai la serie</div>${s.note?`<div class="gq">${esc(s.note)}</div>`:''}${loadBox(s,'Carico di questa serie')}`;
   foot=`<button class="gbig" data-a="done">Serie finita</button><div class="g2"><button data-a="void">Annulla questa serie</button></div>`}
@@ -1171,6 +1192,97 @@ $('guide').addEventListener('click',async e=>{const b=e.target.closest('button')
  else if(a==='save'){const x={id:uid(),date:G.date,planDate:G.planDate,skipPlan:G.skipPlan,ready:G.ready,dur:G.dur||null,rpe:G.rpe??null,bw:G.bwk,notes:G.notes||'',blocks:runBlocks(),mod:Date.now()},form=G.form;
   db.sessions.push(x);save();rPut('s',x);G=null;runSave();if(form)resetLog();closeRun();renderLog();renderPlan();go('log');$('lList').scrollIntoView({block:'start'})}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(G)lockWake();else if(feelDay!==today())renderPlan()}});
+
+// ---------- Head training: ladder of falls + crux routine ----------
+// Runs in the same full-screen box as the guided session, but with its own state (M, kept in localStorage climblog_head).
+// Saved as a session of its own with skipPlan, so that it never marks the planned session of that day as done.
+// The phone stays on the ground: questions come before tying in and after coming down, never while belaying.
+const HEAD='climblog_head';
+const STEPS=[['Ti siedi sulla corda','Rinvio sopra di te. Ti appendi e lasci andare le mani.'],['Volo con il rinvio all\'imbrago','Un volo corto: lasci la presa e respiri.'],['Volo con il rinvio alle ginocchia','Guardi dove atterri, ginocchia morbide.'],['Volo con il rinvio ai piedi','Come prima, poco più lungo. Le mani restano lontane dalla corda.'],['Volo provando il movimento','Provi davvero il movimento dopo, senza preparare il volo. Chi ti assicura sa che succederà.'],['Stessi voli, situazioni diverse','Cambi via, inclinazione, stanchezza o assicuratore fidato.']];
+const CHECKS=['Chi mi assicura è esperto, è d\'accordo e sa che volerò','La caduta è libera: niente terrazzini, spigoli, volumi o persone sotto','Volo ben oltre i primi rinvii, lontano da terra','Poco lasco, e chi assicura sa accompagnare il volo','Nodo, imbrago e assicuratore controllati a vicenda','La corda non passa dietro la gamba'];
+const FEARS=['Volo più lungo del previsto','Sbatto contro la parete','Chi assicura non mi tiene','Niente di preciso'];
+const CUES=[['Espira','Un\'espirazione lunga',3],['Guarda','I prossimi tre movimenti: scegli la presa',4],['','Dilla, a voce o in testa',3]];
+const TARGET=5,CREST=180;
+let M=null,MT=null;
+function mLoad(){try{const r=JSON.parse(localStorage.getItem(HEAD));return r&&r.kind?r:null}catch(e){return null}}
+function mSave(){try{M?localStorage.setItem(HEAD,JSON.stringify(M)):localStorage.removeItem(HEAD)}catch(e){}}
+const headBlocks=k=>[...db.sessions].sort((a,b)=>a.date.localeCompare(b.date)||(a.mod||0)-(b.mod||0)).flatMap(s=>s.blocks.filter(b=>b.kind===k).map(b=>({...b,date:s.date})));
+// next rung: up after 4 clean falls in the last session, down if what was feared happened
+function nextStep(){const b=headBlocks('volo').filter(b=>b.laps.length).at(-1);if(!b)return 1;const st=b.laps.at(-1).step,L=b.laps.filter(l=>l.step===st);
+ if(L.some(l=>l.hit))return Math.max(1,st-1);return L.reduce((a,l)=>a+l.falls,0)>=4&&!L.some(l=>l.grab)?Math.min(STEPS.length,st+1):st}
+function headStats(){const c={vp:0,pa:0,np:0,gh:0};db.outings.filter(o=>daysAgo(o.date)<90).forEach(o=>o.routes.forEach(r=>{if(r.style==='wk'&&r.end in c)c[r.end]++}));
+ const m=b=>daysAgo(b.date)<28,laps=headBlocks('volo').filter(m).flatMap(b=>b.laps),tries=headBlocks('chiave').filter(m).flatMap(b=>b.tries);
+ const crag=db.outings.filter(m).flatMap(o=>o.routes).filter(r=>r.style==='wk'&&r.end==='vp').length;
+ return {c,n:c.vp+c.pa+c.np+c.gh,laps,tries,falls:laps.reduce((a,l)=>a+l.falls,0)+crag}}
+function renderHead(){const {c,n,laps,tries,falls}=headStats(),den=c.vp+c.pa+c.np,hit=laps.filter(l=>l.hit).length,mx=Math.max(1,...Object.values(c)),COLE={vp:'#1c7044',pa:'#1d5f9e',np:'#b03a25',gh:'#cf8412'};
+ if(!n&&!laps.length&&!tries.length){$('fHead').innerHTML='<div class="mut">Quando segni una via lavorata in Falesia, tocca com\'è finita: qui vedrai se ti ferma di più il volo, la decisione o la ghisa. Gli esercizi sono nel Timer, in "Allena la testa".</div>';return}
+ $('fHead').innerHTML=`<div class="kpi">${[['Volato provandoci, 90 gg',den?c.vp+' su '+den:'–'],['Voli, 4 settimane',falls],['Timori avverati, 4 settimane',laps.length?hit+' su '+laps.length:'–'],['Fino in fondo, 4 settimane',tries.length?tries.filter(Boolean).length+' su '+tries.length:'–']].map(([k,v])=>`<div><span class="mut">${k}</span><b>${v}</b></div>`).join('')}</div>
+ ${n?`<h3>Com'è finita, 90 giorni</h3><div class="bars">${ENDS.map(([k,t])=>`<div class="r" style="grid-template-columns:150px 1fr 34px"><span>${t}</span><div class="t"><i style="width:${100*c[k]/mx}%;background:${COLE[k]}"></i></div><b>${c[k]}</b></div>`).join('')}</div>`:''}
+ <div class="mut">${n<10?`Con altre ${10-n} vie segnate, i Suggerimenti diranno quale aspetto pesa di più. `:''}"Volato provandoci" non conta le vie finite per ghisa.</div>`}
+function renderHeadCard(){const r=mLoad(),st=nextStep(),cue=db.profile.cue;
+ $('headCard').innerHTML='<h2>Allena la testa</h2>'+(r?`<div class="mut">${KN[r.kind]} in corso${r.date===today()?'':' dal '+shortDate(r.date)}.</div><div class="btns"><button class="btn" data-m="resume">Riprendi</button><button class="btn sec" data-m="drop">Annulla</button></div>`
+ :`<div class="hb"><button class="btn sec" data-m="volo">Scala dei voli<small>Gradino ${st} di ${STEPS.length}</small></button><button class="btn sec" data-m="chiave">Passo chiave<small>${cue?'«'+esc(cue)+'»':'10 secondi, poi vai'}</small></button></div>`)}
+$('headCard').onclick=async e=>{const a=e.target.closest('[data-m]')?.dataset.m;if(!a)return;
+ if(a==='drop'){if(await ask('Annullare? Quello che hai segnato va perso.',{ok:'Sì, annulla',cancel:'No, tienilo'})&&!M){mSave();renderHeadCard()}return}
+ if(T&&!await ask('Il timer libero è in funzione. Lo fermo?',{ok:'Ferma e continua'}))return;if(T)stop();
+ if(a==='resume')mOpen(mLoad());
+ else if(a==='volo')mOpen({kind:'volo',date:today(),t0:Date.now(),ph:'check',ok:[],step:nextStep(),laps:[],fear:'',p:null});
+ else mOpen({kind:'chiave',date:today(),t0:Date.now(),ph:'setup',where:'boulder',word:db.profile.cue||'Vai',tries:[]})};
+function mOpen(m){if(!m)return;M=m;if(M.ph==='count')M.ph='ready';if(M.ph==='rest'&&M.end<=Date.now())M.ph='ready';mSave();$('guide').classList.remove('hide');document.body.style.overflow='hidden';lockWake();beep(660,.05,.01);mDraw();mTick()}
+function mClose(){clearTimeout(MT);MT=null;M=null;wake?.release?.();wake=null;$('guide').classList.add('hide');document.body.style.overflow='';renderHeadCard()}
+function mGo(ph){M.ph=ph;mSave();mDraw();$('guide').scrollTop=0}
+// countdown of the routine and of the rest between attempts
+function mTick(){clearTimeout(MT);if(!M)return;const now=Date.now();
+ if(M.ph==='count'){while(M.end<=now&&M.ph==='count'){M.ci++;if(M.ci>=CUES.length){beep(1200,.5);say('Vai');mGo('try')}else{M.end+=CUES[M.ci][2]*1000;beep(600,.15);say(CUES[M.ci][0]||M.word);mDraw()}}}
+ else if(M.ph==='rest'&&M.end<=now){beep(1200,.35);say('Quando vuoi');mGo('ready')}
+ if(M.ph==='count'||M.ph==='rest'){const d=M.ph==='rest'?CREST:CUES[M.ci][2],left=(M.end-Date.now())/1000,el=$('gTime'),b=$('gBar');if(el)el.textContent=M.ph==='rest'?mmss(left):Math.max(0,Math.ceil(left));if(b)b.style.width=100*(1-left/d)+'%'}
+ MT=setTimeout(mTick,100)}
+const mNum=(k,v)=>`<div class="hn">${Array.from({length:11},(_,i)=>`<button data-h="${k}" data-v="${i}" aria-pressed="${v===i}">${i}</button>`).join('')}</div>`;
+const mTwo=(k,v,a,b)=>`<div class="ho two"><button data-h="${k}" data-v="0" aria-pressed="${v===0}">${a}</button><button data-h="${k}" data-v="1" aria-pressed="${v===1}">${b}</button></div>`;
+function mDraw(){const el=$('guide');if(!M)return;let h='',cls='ready',right='';const falls=(M.laps||[]).reduce((a,l)=>a+l.falls,0),big=(a,t,off)=>`<button class="gbig" data-h="${a}" style="margin-top:18px"${off?' disabled':''}>${t}</button>`;
+ if(M.kind==='volo'){const S=STEPS[M.step-1];right=falls?(falls===1?'1 volo':falls+' voli'):'';
+  if(M.ph==='check')h=`<div class="gn">Prima di volare</div><div class="gs">Controllate insieme e tocca ogni voce. Se una manca, oggi non si vola.</div><div class="ho" style="margin-top:14px">${CHECKS.map((c,i)=>`<button data-h="ok" data-v="${i}" aria-pressed="${M.ok.includes(i)}">${M.ok.includes(i)?'✓ ':''}${c}</button>`).join('')}</div><div class="hw">Le prime volte fallo con un istruttore. In palestra chiedi prima allo staff.</div>${big('toStep','Tutto a posto',M.ok.length<CHECKS.length)}`;
+  else if(M.ph==='step'){const n=nextStep();h=`<div class="gn">Scegli il gradino</div><div class="ho" style="margin-top:14px">${STEPS.map(([t],i)=>`<button data-h="step" data-v="${i+1}" aria-pressed="${M.step===i+1}">${i+1}. ${t}${n===i+1?'<small>Consigliato oggi</small>':''}</button>`).join('')}</div>${big('toPre','Avanti')}`}
+  else if(M.ph==='pre'){const other=M.fear&&!FEARS.includes(M.fear);h=`<div class="gn">${esc(S[0])}</div><div class="gs">Giro ${M.laps.length+1} · rispondi a terra, prima di salire</div><div class="hq">Che cosa temi che succeda?</div><div class="ho">${FEARS.map(f=>`<button data-h="fear" data-v="${esc(f)}" aria-pressed="${M.fear===f}">${f}</button>`).join('')}<button data-h="other" aria-pressed="${!!other}">${other?esc(M.fear):'Altro…'}</button></div>
+   <div class="hq">Quanto lo credi probabile? (0 per niente, 10 sicuro)</div>${mNum('p',M.p)}<div class="hw">Se il timore ha un motivo concreto, non volare: prima si sistema quello.</div>${big('toFly','Pronto a salire',!M.fear||M.p==null)}<div class="g2"><button data-h="toStep">Cambia gradino</button></div>`}
+  else if(M.ph==='fly')h=`<div class="gn">${esc(S[0])}</div><div class="gm"><div class="gq">${esc(S[1])}</div><div class="gp">2 o 3 voli in questo giro</div><div class="gq">Avvisa prima di ogni volo, non afferrare corda o rinvio, espira mentre cadi.</div><div class="hw">Il telefono resta a terra. Chi assicura non lo usa.</div></div>${big('down','Sono a terra')}`;
+  else if(M.ph==='post'){const L=M.cur;h=`<div class="gn">Com'è andata?</div><div class="gload" style="margin-top:12px"><div class="gl">Voli in questo giro</div><div class="gst"><button data-h="falls" data-v="-1" aria-label="Un volo in meno">−</button><b>${L.falls}</b><button data-h="falls" data-v="1" aria-label="Un volo in più">+</button></div></div>
+   <div class="hq">Temevi: «${esc(M.fear)}». È successo?</div>${mTwo('hit',L.hit,'No','Sì')}<div class="hq">Ti sei aggrappato a corda o rinvio?</div>${mTwo('grab',L.grab,'No','Sì')}<div class="hq">Paura nell'ultimo volo (0–10)</div>${mNum('fr',L.fr)}${big('lap','Segna il giro',L.hit==null||L.grab==null||L.fr==null)}`}
+  else{const L=M.laps.at(-1),st=L.hit?'È successo quello che temevi. Capite insieme perché prima di riprovare'+(L.step>1?': il prossimo giro parte dal gradino sotto.':'.')+'':L.falls?`Lo credevi probabile ${L.p} su 10, e non è successo.`:'Questa volta niente voli. Rinunciare va bene: prova un gradino più basso.';
+   h=`<div class="gn">${falls===1?'1 volo fatto':falls+' voli fatti'}</div><div class="gm"><div class="gp" style="font-size:23px">${st}</div><div class="gq">${falls>=6?'Basta così per oggi: meglio tornarci tra qualche giorno.':falls>=4?'Puoi fermarti qui, o fare un ultimo giro.':'Obiettivo di oggi: da 4 a 6 voli.'}</div></div>${falls>=4||L.hit?big('save','Termina e salva')+`<div class="g2"><button data-h="again">Un altro giro</button></div>`:big('again','Un altro giro')+'<div class="g2"><button data-h="save">Termina e salva</button></div>'}`}}
+ else{const n=M.tries.length,y=M.tries.filter(Boolean).length;right=n?y+' su '+n+' fino in fondo':'';
+  if(M.ph==='setup')h=`<div class="gn">Passo chiave</div><div class="gs">Un passaggio al tuo limite, ${TARGET} tentativi. Conta provarci fino in fondo, non chiuderlo.</div><div class="hq">La tua parola</div><input id="mWord" maxlength="20" autocomplete="off" aria-label="La tua parola" value="${esc(M.word)}"><div class="hq">Dove lo provi?</div><div class="ho two"><button data-h="where" data-v="boulder" aria-pressed="${M.where==='boulder'}">Boulder</button><button data-h="where" data-v="corda" aria-pressed="${M.where==='corda'}">Corda</button></div>
+   <div class="hw">${M.where==='corda'?'Solo dove il volo è pulito e chi assicura è pronto. Fai la routine a terra con il telefono, poi ripetila uguale in parete prima del passo.':'Controlla i materassi e che sotto non ci sia nessuno. Dove la caduta non è pulita, rinunciare è la scelta giusta.'}</div>${big('ready','Avanti')}`;
+  else if(M.ph==='ready')h=`<div class="gn">Tentativo ${n+1}</div><div class="gs">${n<TARGET?'di '+TARGET:'in più'}</div><div class="gm"><div class="gp">«${esc(M.word)}»</div><div class="gq">Espira, guarda tre movimenti, di' la parola, parti.<br>O tieni la presa, o voli provandoci.</div></div>${big('count','Inizia i 10 secondi')}${n?'<div class="g2"><button data-h="save">Termina e salva</button></div>':''}`;
+  else if(M.ph==='count'){const c=CUES[M.ci];cls=M.ci===2?'work':'prep';h=`<div class="gm"><div class="gp" style="font-size:44px">${esc(c[0]||M.word)}</div><div class="gq">${c[1]}</div><div class="gt sm" id="gTime">${c[2]}</div><div class="gb"><i id="gBar"></i></div></div><div class="g2"><button data-h="ready">Ferma</button></div>`}
+  else if(M.ph==='try')h=`<div class="gm"><div class="gp" style="font-size:44px">Vai</div><div class="gq">Quando hai finito, rispondi con sincerità.</div></div><div class="hq" style="text-align:center">Ci hai provato fino in fondo?</div><div class="ho two" style="margin-bottom:10px"><button data-h="try" data-v="1" style="min-height:66px">Sì</button><button data-h="try" data-v="0" style="min-height:66px">Non del tutto</button></div>`;
+  else{cls='rest';const done=n>=TARGET;h=`<div class="gm"><div class="gp">${M.tries.at(-1)?'Così si fa':'La prossima parti e basta'}</div><div class="gq">Recupera bene prima di riprovare</div><div class="gt sm" id="gTime">${mmss((M.end-Date.now())/1000)}</div><div class="gb"><i id="gBar"></i></div></div>${done?big('save','Termina e salva')+'<div class="g2"><button data-h="ready">Un altro tentativo</button></div>':big('ready','Riprova ora')+'<div class="g2"><button data-h="save">Termina e salva</button></div>'}`}}
+ el.className='g-'+cls;el.innerHTML=`<div class="gh"><button data-h="close">✕ Esci</button><span>${right}</span></div>`+h}
+function mWord(){const v=$('mWord')?.value.trim();if(v)M.word=v;if(db.profile.cue!==M.word){db.profile={...db.profile,cue:M.word};save();rPut('x',{id:'profile',...db.profile,mod:Date.now()})}}
+function mFinish(){const b=M.kind==='volo'?{kind:'volo',laps:M.laps}:{kind:'chiave',where:M.where,word:M.word,tries:M.tries};
+ const x={id:uid(),date:M.date,skipPlan:true,dur:M.date===today()?Math.max(1,Math.round((Date.now()-M.t0)/6e4)):null,rpe:null,bw:null,notes:'',blocks:[b],mod:Date.now()};
+ db.sessions.push(x);save();rPut('s',x);M=null;mSave();mClose();renderLog();renderPlan();go('log');$('lList').scrollIntoView({block:'start'})}
+$('guide').addEventListener('input',e=>{if(M&&e.target.id==='mWord'){M.word=e.target.value.trim()||'Vai';mSave()}});
+$('guide').addEventListener('click',async e=>{const b=e.target.closest('[data-h]');if(!b||!M)return;const a=b.dataset.h,v=b.dataset.v,re=()=>{mSave();const y=$('guide').scrollTop;mDraw();$('guide').scrollTop=y};
+ if(a==='close'){if(M.ph==='count')M.ph='ready';mSave();mClose()}
+ else if(a==='ok'){const i=+v;M.ok=M.ok.includes(i)?M.ok.filter(x=>x!==i):[...M.ok,i];re()}
+ else if(a==='toStep')mGo('step');
+ else if(a==='step'){M.step=+v;re()}
+ else if(a==='toPre'||a==='again'){M.p=null;mGo('pre')}
+ else if(a==='fear'){M.fear=v;re()}
+ else if(a==='other'){const t=await ask('Che cosa temi che succeda?',{input:1,ok:'Va bene'});if(t&&M){M.fear=t;re()}}
+ else if(a==='p'){M.p=+v;re()}
+ else if(a==='toFly')mGo('fly');
+ else if(a==='down'){M.cur={falls:2,hit:null,grab:null,fr:null};mGo('post')}
+ else if(a==='falls'){M.cur.falls=Math.max(0,M.cur.falls+ +v);re()}
+ else if(a==='hit'||a==='grab'||a==='fr'){M.cur[a]=+v;re()}
+ else if(a==='lap'){M.laps.push({step:M.step,fear:M.fear,p:M.p,...M.cur});if(M.cur.hit&&M.step>1)M.step--;M.cur=null;mGo('lapped')}
+ else if(a==='where'){M.where=v;re()}
+ else if(a==='ready'){if(M.ph==='setup')mWord();mGo('ready')}
+ else if(a==='count'){M.ci=0;M.end=Date.now()+CUES[0][2]*1000;beep(600,.15);say(CUES[0][0]);mGo('count')}
+ else if(a==='try'){M.tries.push(+v);M.end=Date.now()+CREST*1000;mGo('rest')}
+ else if(a==='save')mFinish()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&M)lockWake()});
 
 // ---------- Historical tests ----------
 // A private copy of the page can carry test-storici.json beside index.html: imported once, without duplicates
