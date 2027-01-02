@@ -110,7 +110,7 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 #lList{scroll-margin-top:150px}
 @media (max-height:680px){.gkg{font-size:28px;margin-bottom:6px}.gst4 button{min-height:48px}.gload{padding:10px}.gn{font-size:21px}.gp{font-size:22px}.gm{padding:6px 0;gap:6px}#guide .gbig{min-height:54px}.gd{margin-top:8px}}
 .exr .els{grid-column:1/-1}
-#cForm{scroll-margin-top:100px}#cForm>summary{cursor:pointer;font-weight:600;min-height:30px}#cragq .gh{min-height:34px}#cragq .gh b{font-size:24px;line-height:1.15;color:var(--txt)}#cragq .gh span{white-space:nowrap}#cragq .gh .lk{color:var(--acc);font-size:15px;padding:0 0 0 10px}#cragq .pl{display:block;max-width:100%;min-height:40px;background:none;border:0;padding:0;font-size:15px;color:var(--mut);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#cragq .where{font-size:20px;font-weight:700;margin:4px 0 0}
+#cForm{scroll-margin-top:100px}#cForm>summary,#headCard>summary{cursor:pointer;font-weight:600;min-height:30px}#cragq .gh{min-height:34px}#cragq .gh b{font-size:24px;line-height:1.15;color:var(--txt)}#cragq .gh span{white-space:nowrap}#cragq .gh .lk{color:var(--acc);font-size:15px;padding:0 0 0 10px}#cragq .pl{display:block;max-width:100%;min-height:40px;background:none;border:0;padding:0;font-size:15px;color:var(--mut);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#cragq .where{font-size:20px;font-weight:700;margin:4px 0 0}
 #cragq button{font-family:inherit;color:inherit;cursor:pointer}#cragq button:disabled{opacity:.4}#cragq .gbig{width:100%;min-height:62px;flex:none;border:0;border-radius:18px;background:var(--acc);color:var(--onacc);font-size:20px;font-weight:800;margin-top:10px}
 .ql{max-height:190px;overflow-y:auto;background:var(--in);border-radius:16px;padding:4px 12px;margin-top:8px}.ql button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;background:none;border:0;text-align:left;font-size:16px}.ql b{width:42px;font-size:19px}.ql i{height:14px;border-radius:7px;flex:none}.ql span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ql .mut{padding:12px 0;font-size:16px}
 .qm{min-height:24px;margin:6px 0 2px;color:var(--hltxt);font-size:15px}
@@ -148,7 +148,6 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 <!-- TIMER -->
 <section id="s-timer" class="on">
 <div class="card hide" id="todayCard"></div>
-<div class="card" id="headCard"></div>
 <div class="card" id="tRun">
 <h2>Timer libero</h2>
 <div id="tDisplay" class="ph-done"><div id="tPhase">PRONTO</div><div id="tTime">0:00</div><div id="tInfo"></div><div id="tBar"><i></i></div><div id="tNext"></div></div>
@@ -242,6 +241,7 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 <!-- CRAG -->
 <section id="s-crag">
 <div class="card" id="cragq"></div>
+<details class="card" id="headCard"><summary id="hSum">Volo e grinta</summary><div id="hBody"></div></details>
 <details class="card" id="cForm"><summary>Modulo completo</summary>
 <div class="mut" style="margin:4px 0 10px">Per un'uscita di un altro giorno, o per modificare tutto insieme.</div>
 <h2 id="cTitle">Nuova uscita in falesia</h2>
@@ -253,6 +253,7 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 <label>Settore<input id="cSector"></label>
 <label>Condizioni<select id="cCond"><option value="">—</option><option>Ottime</option><option>Buone</option><option>Caldo/unto</option><option>Umido</option><option>Freddo</option><option>Ventoso</option></select></label>
 <label>Fatica RPE 1–10<input type="number" id="cRpe" min="1" max="10"></label>
+<label>Volo e grinta<select id="cHead"></select></label>
 </div>
 <datalist id="cragNames"></datalist><datalist id="areaNames"></datalist>
 <h3>Vie</h3>
@@ -319,7 +320,7 @@ details.cat{margin-bottom:6px}details.cat>summary{cursor:pointer;font-weight:600
 
 <script>
 {
-const APP_VERSION='0.19';
+const APP_VERSION='0.20';
 // ---------- Storage ----------
 const KEY='climblog_v1';
 const DEF={sessions:[],outings:[],presets:[],tests:[],testDefs:[],profile:{bw:null,goal:''},plan:null,deleted:[],updated:0};
@@ -680,7 +681,7 @@ function routeRow(r={}){const d=document.createElement('div');d.className='route
  const g=d.querySelector('.rg');g.innerHTML=FR.map(x=>`<option>${x}</option>`).join('');g.value=r.grade||'6b';d.querySelector('.rs').value=r.style||'rp';d._end=r.end;
  d.querySelector('button').onclick=()=>d.remove();$('cRoutes').appendChild(d)}
 $('cAddRoute').onclick=()=>routeRow();
-function resetCrag(){['cId','cName','cArea','cSector','cCond','cRpe','cNotes'].forEach(i=>$(i).value='');$('cDate').value=today();$('cRoutes').innerHTML='';routeRow();$('cRoutes').firstChild.dataset.auto='1';$('cTitle').textContent='Nuova uscita in falesia'}
+function resetCrag(){['cId','cName','cArea','cSector','cCond','cRpe','cNotes','cHead'].forEach(i=>$(i).value='');$('cDate').value=today();$('cRoutes').innerHTML='';routeRow();$('cRoutes').firstChild.dataset.auto='1';$('cTitle').textContent='Nuova uscita in falesia'}
 $('cReset').onclick=resetCrag;
 // where a crag is (region or the like): written once, it holds for every outing at that crag
 const REGIONS=['Abruzzo','Basilicata','Calabria','Campania','Emilia-Romagna','Friuli-Venezia Giulia','Lazio','Liguria','Lombardia','Marche','Molise','Piemonte','Puglia','Sardegna','Sicilia','Toscana','Trentino-Alto Adige','Umbria','Valle d\'Aosta','Veneto'];
@@ -692,18 +693,18 @@ $('cName').addEventListener('change',()=>{if(!$('cArea').value.trim())$('cArea')
 ['input','change'].forEach(ev=>$('cRoutes').addEventListener(ev,e=>{const d=e.target.closest('.route');if(d)delete d.dataset.auto}));
 $('cSave').onclick=async()=>{if(!$('cDate').value||!$('cName').value.trim())return note('Inserisci data e falesia');
  const au=$('cRoutes').querySelector('.route[data-auto]');if(au){if(!await ask('La prima via non è stata compilata ('+au.querySelector('.rg').value+', senza nome). Salvo l\'uscita senza quella via?',{ok:'Salva senza',cancel:'Torna alle vie'})){delete au.dataset.auto;return}au.remove()}
- const o={id:$('cId').value||uid(),date:$('cDate').value,name:$('cName').value.trim(),area:$('cArea').value.trim(),sector:$('cSector').value.trim(),cond:$('cCond').value,rpe:num($('cRpe').value),notes:$('cNotes').value,
+ const o={id:$('cId').value||uid(),date:$('cDate').value,name:$('cName').value.trim(),area:$('cArea').value.trim(),sector:$('cSector').value.trim(),cond:$('cCond').value,rpe:num($('cRpe').value),notes:$('cNotes').value,...($('cHead').value?{head:+$('cHead').value}:{}),
  routes:[...document.querySelectorAll('#cRoutes .route')].map(d=>({name:d.querySelector('.rn').value.trim(),grade:d.querySelector('.rg').value,style:d.querySelector('.rs').value,att:+d.querySelector('.ra').value||1,...(d.querySelector('.rs').value==='wk'&&d._end?{end:d._end}:{})})).filter(r=>r.name||r.grade)};
  o.mod=Date.now();
  const i=db.outings.findIndex(x=>x.id===o.id);if(i>=0)db.outings[i]=o;else db.outings.push(o);save();rPut('o',o);if(o.area)setPlace(o.name,o.area);resetCrag();renderCrag();renderPlan()};
-function renderCrag(){renderQuick();const L=[...db.outings].sort((a,b)=>b.date.localeCompare(a.date));
+function renderCrag(){renderQuick();renderHeadCard();const L=[...db.outings].sort((a,b)=>b.date.localeCompare(a.date));
  $('areaNames').innerHTML=[...new Set([...db.outings.map(o=>o.area).filter(Boolean),...REGIONS])].map(n=>`<option value="${esc(n)}">`).join('');
  $('cragNames').innerHTML=[...new Set(db.outings.map(o=>o.name))].map(n=>`<option value="${esc(n)}">`).join('');
  $('cList').innerHTML=L.length?L.map(o=>`<div class="item"><div><span class="tag falesia">falesia</span> <b>${fmtDate(o.date)}</b> · ${esc(o.name)}${o.sector?' – '+esc(o.sector):''}${o.area?`<div class="mut">📍 ${esc(o.area)}</div>`:''}
- <div class="mut">${o.routes.map(r=>`${esc(r.name||'?')} <b>${esc(r.grade)}</b> ${styleName(r.style)}${r.att>1?' ('+r.att+' tent.)':''}${r.end?' · '+endName(r.end).toLowerCase():''}`).join('<br>')||'Nessuna via'}</div>${o.notes?`<div class="mut">${esc(o.notes)}</div>`:''}</div>
+ <div class="mut">${o.routes.map(r=>`${esc(r.name||'?')} <b>${esc(r.grade)}</b> ${styleName(r.style)}${r.att>1?' ('+r.att+' tent.)':''}${r.end?' · '+endName(r.end).toLowerCase():''}`).join('<br>')||'Nessuna via'}</div>${o.head?`<div class="mut">Volo e grinta: passo ${o.head}</div>`:''}${o.notes?`<div class="mut">${esc(o.notes)}</div>`:''}</div>
  <div class="btns" style="margin:0;flex-wrap:nowrap;align-self:flex-start"><button class="btn sec sm" data-edit="${o.id}">✎</button><button class="btn sec sm" data-del="${o.id}">🗑</button></div></div>`).join(''):'<div class="mut">Nessuna uscita registrata.</div>'}
 $('cList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.edit){const o=db.outings.find(x=>x.id===b.dataset.edit);['Id','Name','Area','Sector','Cond','Rpe','Notes','Date'].forEach(k=>$('c'+k).value=o[k[0].toLowerCase()+k.slice(1)]??'');$('cRoutes').innerHTML='';o.routes.forEach(routeRow);$('cTitle').textContent='Modifica uscita';$('cForm').open=true;$('cForm').scrollIntoView({block:'start'})}
+ if(b.dataset.edit){const o=db.outings.find(x=>x.id===b.dataset.edit);['Id','Name','Area','Sector','Cond','Rpe','Notes','Date','Head'].forEach(k=>$('c'+k).value=o[k[0].toLowerCase()+k.slice(1)]??'');$('cRoutes').innerHTML='';o.routes.forEach(routeRow);$('cTitle').textContent='Modifica uscita';$('cForm').open=true;$('cForm').scrollIntoView({block:'start'})}
  if(b.dataset.del){if(!await ask('Eliminare questa uscita?',{ok:'Elimina'}))return;const id=b.dataset.del;db.outings=db.outings.filter(x=>x.id!==id);markDel(id);save();rDel('o',id);renderCrag();renderPlan()}};
 
 // ---------- Quick crag day ----------
@@ -729,7 +730,7 @@ const gradeRow=(g,a)=>{const i=gIdx(g),s=Math.max(0,Math.min(FR.length-5,i-2));r
 // after a worked or redpointed route, its attempts can be set right there
 let qTry=false,qEnd=false;
 const endBtns=(a,sel)=>`<div class="qe"><b>Com'è andata? (facoltativo)</b>${ENDS.map(([k,n])=>`<button data-${a}="${k}" aria-pressed="${sel===k}">${n}</button>`).join('')}</div>`;
-function drawCrag(){qKey=keyNow();const el=$('cragq'),o=crOut(),R=o?o.routes:[];if(!CR)return;const typed=$('qText')?.value||'';
+function drawCrag(){renderHeadCard();qKey=keyNow();const el=$('cragq'),o=crOut(),R=o?o.routes:[];if(!CR)return;const typed=$('qText')?.value||'';
  const head=(l,a)=>`<div class="gh"><button data-a="${a}">${l}</button><span>${R.length===1?'1 via':R.length+' vie'} oggi</span></div>`;
  if(qv==='edit'&&R[qEdit]){const r=R[qEdit];el.innerHTML=head('← Indietro','back')+`<div class="gn">Modifica via</div><label style="margin-top:10px">Nome<input id="qrName" value="${esc(r.name)}" autocomplete="off"></label>${gradeRow(r.grade,'eg')}<div class="qst">${styleBtns('es',r.style)}</div>${r.style==='wk'?'<div style="height:12px"></div>'+endBtns('ee',r.end):''}
   <div class="gst" style="margin:14px 0"><button data-t="-1" aria-label="Un tentativo in meno">−</button><span>Tentativi<b>${r.att||1}</b></span><button data-t="1" aria-label="Un tentativo in più">+</button></div><button class="gbig" data-a="back">Fatto</button><div class="g2"><button data-a="del">Elimina questa via</button></div>`;return}
@@ -844,7 +845,7 @@ function renderSug({acts,last28,by,rp,os,acwr,routes90,caps}){const S=[];const a
  const wk=routes90.filter(r=>r.style==='wk').length,tot=routes90.length;
  if(tot>=8&&wk/tot>0.4)add('','Tante vie non chiuse','Molte vie restano lavorate: valuta se è un limite di forza (singoli passi) o di resistenza (cadute verso la fine) e annotalo nelle note.');
  const E=routes90.filter(r=>r.style==='wk'&&r.end&&r.end!=='gh'),no=E.filter(r=>r.end!=='ok'&&r.end!=='vp').length;
- if(E.length>=10){if(no/E.length>=.4)add('','Ti fermi prima di provarci',`${no} volte su ${E.length}, sulle vie non chiuse. Riprendi la prassi "Volo e grinta" nella pagina Timer.`);
+ if(E.length>=10){if(no/E.length>=.4)add('','Ti fermi prima di provarci',`${no} volte su ${E.length}, sulle vie non chiuse. Riprendi la prassi "Volo e grinta" nella pagina Falesia.`);
   else add('ok','Sul duro ci provi davvero',`${E.length-no} volte su ${E.length}, sulle vie non chiuse.`)}
  // tests
  const T=sortedTests(),lt=T.at(-1);
@@ -1043,7 +1044,7 @@ $('lPlan').onchange=async()=>{const d=$('lPlan').value;if(!d)return;const ps=pla
 function exBtn(it){if(!it.ex)return '';const i=allPresets().findIndex(p=>p.name===it.ex);return i>=0?` <button class="btn sec sm" data-timer="${i}">⏱ Timer</button>`:''}
 function sessHTML(s,isToday){return `<div class="sess${isToday?' today':''}"><h4>${s.dow} ${shortDate(s.date)} · ${esc(s.title)} ${capTag(s.cap)} ${sessDone(s.date)?'<span class="done">✓ fatto</span>':''}</h4>
  <ul>${s.items.map(it=>`<li>${esc(it.t)}${exBtn(it)}</li>`).join('')}</ul></div>`}
-function renderPlan(){renderLogPlan();renderToday();renderHeadCard();const P=db.plan;
+function renderPlan(){renderLogPlan();renderToday();const P=db.plan;
  if(!P){$('planView').innerHTML='<div class="mut">Nessun piano attivo. Crea un ciclo di 4-6 settimane: lo costruisco in base a cosa vuoi allenare, al tempo che hai e ai tuoi test.</div>';$('planSetup').open=true;return}
  const {weeks,ti,goal}=genPlan(P.cfg),td=today();const cur=weeks.findIndex(w=>w.sess.some(s=>s.date>=td))
  ;const endD=weeks.at(-1).sess.at(-1).date;
@@ -1190,16 +1191,25 @@ $('guide').addEventListener('click',async e=>{const b=e.target.closest('button')
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(G)lockWake();else if(feelDay!==today())renderPlan()}});
 
 // ---------- Falls and grit: a short practice to read, nothing to fill in ----------
-// Only the current step is kept (profile.headStep), so that it follows the user on every device.
+// The current step follows the user on every device (profile.headStep). One tap links it to the day's outing (outing.head = step).
 const STEPS=['Siediti sulla corda, con il rinvio sopra di te','Vola con il rinvio all\'altezza dell\'imbrago','Vola con il rinvio alle ginocchia','Vola con il rinvio ai piedi','Vola provando davvero il movimento dopo'];
-function renderHeadCard(){const i=Math.min(STEPS.length,Math.max(1,db.profile.headStep||1));
- $('headCard').innerHTML=`<h2>Volo e grinta</h2><div class="mut">Quando scali da primo, dopo il riscaldamento:</div>
- <div class="hs"><span class="mut">Passo ${i} di ${STEPS.length} · 3 o 4 volte</span><b>${STEPS[i-1]}</b></div>
+const headStep=()=>Math.min(STEPS.length,Math.max(1,db.profile.headStep||1));
+function renderHeadCard(){const i=headStep(),o=crOut(),on=o?.head===i,n=db.outings.filter(x=>x.head===i).length,last=i===STEPS.length;
+ $('hSum').textContent=`Volo e grinta · passo ${i} di ${STEPS.length}${on?' ✓':''}`;
+ $('hBody').innerHTML=`<div class="hs"><span class="mut">Dopo il riscaldamento, da primo, 3 o 4 volte</span><b>${STEPS[i-1]}</b></div>
  <ol><li><b>Prima:</b> caduta pulita, lontano da terra, e chi ti assicura è esperto e avvisato.</li><li><b>In volo:</b> espira e non afferrare la corda.</li><li><b>Sul passo duro:</b> espira, scegli la presa, di' «Vai» e parti. O la tieni, o voli.</li></ol>
- <div class="mut" style="margin-top:8px">${i<STEPS.length?'Ti viene tranquillo per due uscite? Passa al successivo.':'Ora cambia via e inclinazione, sempre con caduta pulita.'} Le prime volte meglio con un istruttore.</div>
- <div class="btns">${i<STEPS.length?'<button class="btn sm" data-m="1">Passo successivo</button>':''}${i>1?'<button class="btn sec sm" data-m="-1">Torna indietro</button>':''}</div>`}
-$('headCard').onclick=e=>{const d=+e.target.closest('[data-m]')?.dataset.m;if(!d)return;
- db.profile={...db.profile,headStep:Math.min(STEPS.length,Math.max(1,(db.profile.headStep||1)+d))};save();rPut('x',{id:'profile',...db.profile,mod:Date.now()});renderHeadCard()};
+ <button class="btn big${on?' sec':''}" data-m="link">${on?'✓ Segnato nell\'uscita di oggi':'Fatto oggi: segna nell\'uscita'}</button>
+ <div class="mut" style="margin-top:10px">${n?`Fatto in ${n===1?'1 uscita':n+' uscite'}. `:''}${last?'Ora cambia via e inclinazione, sempre con caduta pulita.':n>=2?'Se ti viene tranquillo, passa al successivo.':'Quando ti viene tranquillo per due uscite, passa al successivo.'} Le prime volte meglio con un istruttore.</div>
+ <div class="btns">${last?'':'<button class="btn sec sm" data-m="1">Passo successivo</button>'}${i>1?'<button class="btn sec sm" data-m="-1">Torna indietro</button>':''}</div>`}
+$('hBody').onclick=async e=>{const a=e.target.closest('[data-m]')?.dataset.m;if(!a||!CR)return;
+ if(a!=='link'){db.profile={...db.profile,headStep:Math.min(STEPS.length,Math.max(1,headStep()+ +a))};save();rPut('x',{id:'profile',...db.profile,mod:Date.now()});renderHeadCard();return}
+ const o=crOut(),i=headStep();
+ if(o?.head===i){if(!o.routes.length&&!o.notes&&!o.rpe&&!o.cond&&!o.sector){ // the outing was there only for this
+   db.outings=db.outings.filter(x=>x.id!==o.id);markDel(o.id);save();rDel('o',o.id);CR={...newDay(),name:o.name,area:o.area};crKeep();renderCrag();drawCrag();renderPlan();return}
+  crSave(x=>{delete x.head});return}
+ if(!o&&!CR.name){const n=$('qName')?.value.trim()||await ask('In quale falesia sei?',{input:1,list:'cragNames',ok:'Segna'});if(!n||!CR)return;CR.name=n}
+ crSave(x=>{x.head=i});drawCrag()};
+$('cHead').innerHTML='<option value="">—</option>'+STEPS.map((_,i)=>`<option value="${i+1}">Passo ${i+1}</option>`).join('');
 try{localStorage.removeItem('climblog_head')}catch(e){}
 
 // ---------- Historical tests ----------
